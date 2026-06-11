@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>活动 & 渠道码升级 - 管理后台方案 V1.0</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f4f6f9; color: #303133; font-size: 13px; }
+
+  /* Layout */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; background: #2b3441; color: #fff; padding-top: 16px; }
+  .sidebar-logo { padding: 0 20px 16px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #3a4654; }
+  .menu-group { margin-top: 12px; }
+  .menu-title { padding: 8px 20px; color: #909399; font-size: 12px; }
+  .menu-item { padding: 10px 20px; cursor: pointer; color: #c0c4cc; transition: all 0.2s; font-size: 13px; }
+  .menu-item:hover { background: #3a4654; color: #fff; }
+  .menu-item.active { background: #1bbc9c; color: #fff; }
+
+  .main { flex: 1; padding: 20px; overflow: auto; }
+  .breadcrumb { color: #606266; margin-bottom: 14px; font-size: 13px; }
+  .breadcrumb span { color: #303133; font-weight: 500; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Tabs */
+  .tabs { display: flex; border-bottom: 1px solid #ebeef5; background: #fff; padding: 0 16px; border-radius: 4px 4px 0 0; }
+  .tab { padding: 14px 18px; cursor: pointer; color: #606266; font-size: 14px; border-bottom: 2px solid transparent; transition: all 0.2s; }
+  .tab.active { color: #1bbc9c; border-bottom-color: #1bbc9c; font-weight: 500; }
+  .tab-pane { display: none; background: #fff; padding: 20px; border-radius: 0 0 4px 4px; }
+  .tab-pane.active { display: block; }
+
+  /* 活动中心九宫格入口 */
+  .activity-home { background: #fff; padding: 24px; border-radius: 4px; }
+  .entry-section-title { font-size: 13px; font-weight: 500; color: #606266; margin: 4px 0 12px; padding-left: 10px; border-left: 3px solid #1bbc9c; }
+  .entry-section-title:not(:first-child) { margin-top: 24px; }
+  .entry-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .entry-card { position: relative; background: #f7f9fc; border-radius: 6px; padding: 18px 18px; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; display: flex; align-items: center; }
+  .entry-card:hover { background: #f0fbf7; border-color: #1bbc9c; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(27,188,156,0.12); }
+  .entry-card.disabled { cursor: not-allowed; opacity: 0.85; }
+  .entry-card.disabled:hover { background: #f7f9fc; border-color: transparent; transform: none; box-shadow: none; }
+  .entry-icon { width: 40px; height: 40px; border-radius: 8px; background: #e6f7f1; color: #1bbc9c; display: flex; align-items: center; justify-content: center; font-size: 18px; margin-right: 12px; flex-shrink: 0; font-weight: 600; }
+  .entry-card.disabled .entry-icon { background: #ecedef; color: #909399; }
+  .entry-text { flex: 1; min-width: 0; }
+  .entry-title { font-size: 14px; font-weight: 500; color: #303133; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+  .entry-card.disabled .entry-title { color: #606266; }
+  .entry-desc { font-size: 12px; color: #909399; }
+  .entry-badge { position: absolute; top: 8px; right: 8px; }
+  .back-link { display: inline-block; color: #1bbc9c; cursor: pointer; margin-bottom: 12px; font-size: 13px; padding: 4px 0; }
+  .back-link:hover { color: #16a085; }
+  .back-link::before { content: '← '; }
+
+  /* Toolbar */
+  .toolbar { display: flex; justify-content: space-between; margin-bottom: 16px; align-items: center; }
+  .filter { display: flex; gap: 10px; }
+  .filter input, .filter select { padding: 6px 10px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 13px; width: 160px; }
+
+  /* Buttons */
+  .btn { padding: 7px 16px; border-radius: 4px; cursor: pointer; font-size: 13px; border: none; transition: all 0.2s; }
+  .btn-primary { background: #1bbc9c; color: #fff; }
+  .btn-primary:hover { background: #16a085; }
+  .btn-default { background: #fff; color: #606266; border: 1px solid #dcdfe6; }
+  .btn-default:hover { color: #1bbc9c; border-color: #1bbc9c; }
+  .btn-text { background: none; color: #1bbc9c; padding: 4px 8px; }
+  .btn-text:hover { color: #16a085; }
+  .btn-text.danger { color: #f56c6c; }
+  .btn-danger { background: #f56c6c; color: #fff; }
+  .btn-danger:hover { background: #f44; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; background: #fff; }
+  thead { background: #f7f9fc; }
+  th, td { padding: 12px 12px; text-align: left; border-bottom: 1px solid #ebeef5; font-size: 13px; }
+  th { color: #909399; font-weight: 500; }
+
+  /* Status pills */
+  .status { padding: 2px 8px; border-radius: 12px; font-size: 12px; display: inline-block; }
+  .status-not-started { background: #fff5e6; color: #e6a23c; }
+  .status-running { background: #e6f7f1; color: #1bbc9c; }
+  .status-ended { background: #f0f0f0; color: #909399; }
+  .status-offline { background: #fef0f0; color: #f56c6c; }
+  .status-pending-review { background: #ecf5ff; color: #409eff; }
+  .status-rejected { background: #fef0f0; color: #f56c6c; }
+
+  /* Modal */
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1000; display: none; align-items: center; justify-content: center; }
+  .modal-mask.active { display: flex; }
+  .modal { background: #fff; border-radius: 6px; width: 720px; max-height: 85vh; overflow-y: auto; }
+  .modal-header { padding: 16px 20px; border-bottom: 1px solid #ebeef5; display: flex; justify-content: space-between; align-items: center; }
+  .modal-title { font-size: 15px; font-weight: 500; }
+  .modal-close { cursor: pointer; color: #909399; font-size: 18px; background: none; border: none; }
+  .modal-body { padding: 20px 30px; }
+  .modal-footer { padding: 14px 20px; border-top: 1px solid #ebeef5; text-align: right; }
+
+  /* Form */
+  .form-row { display: flex; align-items: flex-start; margin-bottom: 16px; }
+  .form-label { width: 130px; padding-top: 6px; color: #606266; text-align: right; padding-right: 14px; font-size: 13px; flex-shrink: 0; }
+  .form-label.required::before { content: '*'; color: #f56c6c; margin-right: 4px; }
+  .form-content { flex: 1; }
+  .form-content input[type=text], .form-content input[type=number], .form-content textarea, .form-content select {
+    width: 100%; padding: 7px 10px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 13px;
+  }
+  .form-content textarea { min-height: 60px; }
+  .form-tip { color: #909399; font-size: 12px; margin-top: 6px; }
+  .channel-tip { position: relative; cursor: pointer; color: #1bbc9c; border-bottom: 1px dashed #1bbc9c; }
+  .channel-tip:hover::after { content: attr(data-channels); position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 6px; background: #303133; color: #fff; font-size: 12px; padding: 8px 12px; border-radius: 4px; white-space: pre-line; line-height: 1.8; z-index: 99; min-width: 120px; max-width: 280px; box-shadow: 0 2px 8px rgba(0,0,0,.15); pointer-events: none; }
+  .channel-tip:hover::before { content: ''; position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 2px; border: 4px solid transparent; border-top-color: #303133; z-index: 99; pointer-events: none; }
+  .act-card { transition: opacity .35s, transform .35s; }
+  .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: #dcdfe6; border-radius: 20px; transition: 0.3s; }
+  .slider::before { content: ''; position: absolute; height: 16px; width: 16px; left: 2px; bottom: 2px; background: #fff; border-radius: 50%; transition: 0.3s; }
+  .switch input:checked + .slider { background: #1bbc9c; }
+  .switch input:checked + .slider::before { transform: translateX(20px); }
+
+  .multi-select { border: 1px dashed #dcdfe6; padding: 8px; border-radius: 4px; min-height: 38px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; cursor: pointer; }
+  .multi-select:hover { border-color: #1bbc9c; }
+  .tag { background: #e6f7f1; color: #1bbc9c; padding: 3px 10px; border-radius: 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+  .tag .x { cursor: pointer; opacity: 0.6; }
+  .multi-select-placeholder { color: #c0c4cc; padding: 4px 4px; }
+
+  .upload-box { width: 110px; height: 110px; border: 1px dashed #dcdfe6; border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #c0c4cc; font-size: 28px; }
+  .upload-box:hover { border-color: #1bbc9c; color: #1bbc9c; }
+
+  .badge { font-size: 11px; padding: 1px 8px; border-radius: 8px; margin-left: 6px; vertical-align: middle; }
+  .badge-new { background: #fef0f0; color: #f56c6c; border: 1px solid #fbc4c4; }
+  .badge-reuse { background: #ecf5ff; color: #409eff; border: 1px solid #b3d8ff; }
+
+  /* Sub-form blocks */
+  .block { background: #fafbfc; border: 1px solid #ebeef5; padding: 14px 16px; border-radius: 4px; margin-bottom: 14px; }
+  .block-title { font-weight: 500; margin-bottom: 10px; color: #303133; font-size: 13px; display: flex; align-items: center; }
+  .coupon-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .coupon-table th { background: #f7f9fc; padding: 8px; font-size: 12px; color: #909399; font-weight: 500; }
+  .coupon-table td { padding: 8px; font-size: 12px; border-bottom: 1px solid #ebeef5; }
+  .coupon-table input { width: 60px; padding: 4px 6px; border: 1px solid #dcdfe6; border-radius: 4px; }
+
+  .info-block { background: #ecf5ff; border-left: 3px solid #1bbc9c; padding: 10px 14px; margin-bottom: 14px; color: #606266; font-size: 12px; line-height: 1.7; border-radius: 0 4px 4px 0; }
+
+  /* QR */
+  .qr-card { display: inline-block; background: #fff; border: 1px solid #ebeef5; border-radius: 6px; padding: 16px; text-align: center; width: 240px; margin-right: 16px; vertical-align: top; }
+  .qr-img { width: 160px; height: 160px; background: linear-gradient(45deg, #f0f0f0 25%, #ffffff 25%, #ffffff 50%, #f0f0f0 50%, #f0f0f0 75%, #ffffff 75%, #ffffff); background-size: 8px 8px; margin: 0 auto 10px; border-radius: 6px; position: relative; }
+  .qr-logo { width: 32px; height: 32px; background: #1bbc9c; border-radius: 4px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 600; border: 2px solid #fff; }
+  .qr-meta { font-size: 12px; color: #606266; line-height: 1.7; }
+  .path-row { background: #f7f9fc; padding: 8px 12px; border-radius: 4px; font-family: Menlo, Consolas, monospace; font-size: 12px; color: #303133; display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+
+  /* Date-time picker */
+  .dt-input { display: flex; align-items: center; border: 1px solid #dcdfe6; border-radius: 4px; padding: 7px 10px; cursor: pointer; font-size: 13px; color: #606266; gap: 8px; }
+  .dt-input:hover { border-color: #1bbc9c; }
+  .dt-input .placeholder { color: #c0c4cc; }
+  .dt-input .sep { color: #909399; }
+  .dt-panel { border: 1px solid #ebeef5; border-radius: 4px; margin-top: 6px; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+  .dt-panel-header { display: flex; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #ebeef5; }
+  .dt-panel-header input { flex: 1; padding: 5px 8px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 12px; text-align: center; }
+  .dt-panel-header .dt-arrow { display: flex; align-items: center; color: #909399; font-size: 14px; }
+  .dt-calendars { display: flex; border-bottom: 1px solid #ebeef5; }
+  .dt-calendar { flex: 1; padding: 10px 12px; }
+  .dt-calendar + .dt-calendar { border-left: 1px solid #ebeef5; }
+  .dt-cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; font-weight: 500; color: #303133; }
+  .dt-cal-header span { cursor: pointer; color: #909399; user-select: none; }
+  .dt-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12px; }
+  .dt-cal-grid .day-label { color: #909399; padding: 4px 0; font-weight: 500; }
+  .dt-cal-grid .day { padding: 5px 0; color: #606266; cursor: pointer; border-radius: 4px; }
+  .dt-cal-grid .day:hover { background: #e6f7f1; }
+  .dt-cal-grid .day.today { color: #1bbc9c; font-weight: 600; }
+  .dt-cal-grid .day.dimmed { color: #c0c4cc; }
+  .dt-panel-footer { display: flex; justify-content: flex-end; padding: 8px 12px; gap: 8px; }
+  .dt-panel-footer .btn { font-size: 12px; padding: 5px 14px; }
+  .dt-error { color: #f56c6c; font-size: 12px; margin-top: 4px; }
+
+  /* Drawer */
+  .drawer-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1000; display: none; }
+  .drawer-mask.active { display: block; }
+  .drawer { position: fixed; top: 0; right: -520px; width: 500px; height: 100vh; background: #fff; box-shadow: -4px 0 16px rgba(0,0,0,0.1); z-index: 1001; transition: right 0.3s ease; overflow-y: auto; }
+  .drawer-mask.active .drawer { right: 0; }
+  .drawer-header { padding: 16px 20px; border-bottom: 1px solid #ebeef5; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: #fff; z-index: 1; }
+  .drawer-title { font-size: 15px; font-weight: 500; }
+  .drawer-close { cursor: pointer; color: #909399; font-size: 18px; background: none; border: none; }
+  .drawer-body { padding: 20px; }
+  .drawer-row { display: flex; margin-bottom: 14px; font-size: 13px; }
+  .drawer-label { width: 110px; color: #909399; flex-shrink: 0; padding-top: 1px; }
+  .drawer-value { flex: 1; color: #303133; line-height: 1.6; }
+  .name-link { color: #1bbc9c; cursor: pointer; }
+  .name-link:hover { text-decoration: underline; }
+
+  /* Rich text editor (静态展示) */
+  .rich-editor { border: 1px solid #dcdfe6; border-radius: 4px; overflow: hidden; background: #fff; }
+  .rich-toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 6px 8px; background: #fafbfc; border-bottom: 1px solid #ebeef5; }
+  .rich-toolbar + .rich-toolbar { border-top: none; }
+  .rich-toolbar button { width: 28px; height: 28px; padding: 0; background: transparent; border: none; cursor: pointer; color: #606266; font-size: 13px; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; }
+  .rich-toolbar button:hover { background: #ecf5ff; color: #1bbc9c; }
+  .rich-toolbar .divider { width: 1px; background: #ebeef5; margin: 4px 4px; }
+  .rich-content { min-height: 140px; padding: 12px 14px; font-size: 13px; color: #303133; outline: none; line-height: 1.7; }
+  .rich-content:empty::before { content: attr(data-placeholder); color: #c0c4cc; pointer-events: none; }
+
+  /* Floating countdown bubble */
+  .float-bubble { position: absolute; bottom: 70px; right: 12px; display: flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #ff6b6b, #ee5a24); padding: 8px 12px 8px 8px; border-radius: 24px; cursor: pointer; box-shadow: 0 4px 16px rgba(238,90,36,.4); animation: bubbleIn .4s ease-out; z-index: 5; transition: transform .15s; }
+  .float-bubble:hover { transform: scale(1.05); }
+  .float-bubble:active { transform: scale(0.97); }
+  .float-bubble-ring { position: absolute; inset: -4px; border-radius: 28px; border: 2px solid rgba(255,107,107,.5); animation: pulse-ring 2s ease-out infinite; }
+  .float-bubble-icon { width: 28px; height: 28px; background: rgba(255,255,255,.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  .float-bubble-text { line-height: 1; }
+  .float-bubble.ended { background: linear-gradient(135deg, #999, #777); box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+  .float-bubble.ended .float-bubble-ring { border-color: rgba(153,153,153,.4); }
+  @keyframes bubbleIn { 0% { opacity: 0; transform: translateX(60px) scale(.8); } 100% { opacity: 1; transform: translateX(0) scale(1); } }
+  @keyframes pulse-ring { 0% { transform: scale(1); opacity: .6; } 70% { transform: scale(1.15); opacity: 0; } 100% { transform: scale(1.15); opacity: 0; } }
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+  <!-- 左侧菜单 -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">云滴运营管理后台</div>
+    <div class="menu-group">
+      <div class="menu-title">运营管理</div>
+      <div class="menu-item active" onclick="navTo('activity')">活动中心</div>
+      <div class="menu-item" onclick="navTo('member')">会员活动</div>
+      <div class="menu-item" onclick="navTo('channel')">渠道码中心</div>
+      <div class="menu-item" onclick="navTo('passenger')">渠道活动乘客端展示</div>
+    </div>
+  </aside>
+
+  <!-- 主体内容 -->
+  <main class="main">
+
+    <!-- 页面 1：活动中心 -->
+    <div id="page-activity" class="page active">
+      <div class="breadcrumb">运营管理 / <span>活动中心</span></div>
+
+      <!-- 入口首页：九宫格 -->
+      <div id="activity-home" class="activity-home">
+        <div class="entry-section-title">本次升级 / 新增活动</div>
+        <div class="entry-grid">
+          <div class="entry-card" onclick="enterActivity('tab-return')">
+            <div class="entry-icon">返</div>
+            <div class="entry-text">
+              <div class="entry-title">返程券活动</div>
+              <div class="entry-desc">活动配置管理</div>
+            </div>
+          </div>
+          <div class="entry-card" onclick="enterActivity('tab-fission')">
+            <div class="entry-icon">助</div>
+            <div class="entry-text">
+              <div class="entry-title">助力活动</div>
+              <div class="entry-desc">活动配置管理</div>
+            </div>
+          </div>
+          <div class="entry-card" onclick="enterActivity('tab-limit')">
+            <div class="entry-icon">限</div>
+            <div class="entry-text">
+              <div class="entry-title">限时领券</div>
+              <div class="entry-desc">支持绑定渠道码</div>
+            </div>
+          </div>
+          <div class="entry-card" onclick="enterActivity('tab-scan')">
+            <div class="entry-icon">扫</div>
+            <div class="entry-text">
+              <div class="entry-title">扫码领券活动 <span class="badge badge-new">新</span></div>
+              <div class="entry-desc">扫码弹窗发券</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="entry-section-title">其他活动入口（沿用现有，不在本次方案范围）</div>
+        <div class="entry-grid">
+          <div class="entry-card disabled">
+            <div class="entry-icon">券</div>
+            <div class="entry-text">
+              <div class="entry-title">手动发券</div>
+              <div class="entry-desc">指定用户发放</div>
+            </div>
+          </div>
+          <div class="entry-card disabled">
+            <div class="entry-icon">首</div>
+            <div class="entry-text">
+              <div class="entry-title">首单优惠</div>
+              <div class="entry-desc">新用户首次下单优惠</div>
+            </div>
+          </div>
+          <div class="entry-card disabled">
+            <div class="entry-icon">领</div>
+            <div class="entry-text">
+              <div class="entry-title">领券活动</div>
+              <div class="entry-desc">领券活动</div>
+            </div>
+          </div>
+          <div class="entry-card disabled">
+            <div class="entry-icon">立</div>
+            <div class="entry-text">
+              <div class="entry-title">下单立减</div>
+              <div class="entry-desc">云滴活动</div>
+            </div>
+          </div>
+          <div class="entry-card disabled">
+            <div class="entry-icon">套</div>
+            <div class="entry-text">
+              <div class="entry-title">优惠套餐</div>
+              <div class="entry-desc">卖券</div>
+            </div>
+          </div>
+          <div class="entry-card disabled">
+            <div class="entry-icon">导</div>
+            <div class="entry-text">
+              <div class="entry-title">导出消费记录</div>
+              <div class="entry-desc">优惠券消费明细</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 返程券 -->
+      <div id="tab-return" class="tab-pane">
+        <a class="back-link" onclick="backToHome()">返回活动中心</a>
+        <div class="toolbar">
+          <div class="filter">
+            <input type="text" placeholder="活动名称" />
+            <select><option>全部状态</option><option>待审核</option><option>审核不通过</option><option>未开始</option><option>进行中</option><option>下架</option></select>
+            <button class="btn btn-default">查询</button>
+            <button class="btn btn-danger">清除</button>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-default" onclick="openLogModal('返程券活动')">操作日志</button>
+            <button class="btn btn-primary" onclick="openModal('modal-return')">+ 新增活动</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr>
+            <th>活动名称</th><th>活动时间</th><th>优惠券 ID</th><th>目标用户</th><th>创建人</th><th>状态</th><th>创建时间</th><th width="180">操作</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-return-detail')">返程券-端午专享</span></td>
+              <td>2026-06-01 00:00:00 ~ 2026-06-10 23:59:59</td>
+              <td>CPN20260528001</td>
+              <td><span class="tag">新用户首次下单</span> <span class="tag">宜良返程有礼</span></td>
+              <td>张明</td>
+              <td><span class="status status-pending-review">待审核</span></td>
+              <td>2026-05-28 09:30</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-return')">编辑</button>
+                <button class="btn btn-text">通过</button>
+                <button class="btn btn-text">不通过</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-return-detail')">返程券-测试活动</span></td>
+              <td>2026-05-15 00:00:00 ~ 2026-05-25 23:59:59</td>
+              <td>CPN20260512002</td>
+              <td><span class="tag">宜良返程有礼</span></td>
+              <td>李婷</td>
+              <td><span class="status status-rejected">审核不通过</span></td>
+              <td>2026-05-12 14:20</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-return')">编辑</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-return-detail')">返程券-暑期绵阳-成都</span></td>
+              <td>2026-07-01 00:00:00 ~ 2026-08-31 23:59:59</td>
+              <td>CPN20260420003</td>
+              <td><span class="tag">春运返程活动用户</span> <span class="tag">新用户首次下单</span> <span class="tag">国庆返程活动目标用户</span></td>
+              <td>张明</td>
+              <td><span class="status status-not-started">未开始</span></td>
+              <td>2026-05-25 11:00</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-return')">编辑</button>
+                <button class="btn btn-text">下架</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-return-detail')">返程券-成都-绵阳</span></td>
+              <td>2026-05-01 00:00:00 ~ 2026-05-31 23:59:59</td>
+              <td>CPN20260420003</td>
+              <td><span class="tag">新用户首次下单</span></td>
+              <td>王强</td>
+              <td><span class="status status-running">进行中</span></td>
+              <td>2026-04-25 10:02</td>
+              <td>
+                <button class="btn btn-text">下架</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-return-detail')">返程券-春节回乡</span></td>
+              <td>2026-01-20 00:00:00 ~ 2026-02-10 23:59:59</td>
+              <td>CPN20260110004</td>
+              <td><span class="tag">国庆返程活动目标用户</span> <span class="tag">春运返程活动用户</span></td>
+              <td>李婷</td>
+              <td><span class="status status-offline">下架</span></td>
+              <td>2026-01-15 16:40</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-return')">编辑</button>
+                <button class="btn btn-text">上架</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 助力活动 -->
+      <div id="tab-fission" class="tab-pane">
+        <a class="back-link" onclick="backToHome()">返回活动中心</a>
+        <div class="toolbar">
+          <div class="filter">
+            <input type="text" placeholder="活动名称" />
+            <select><option>全部状态</option><option>待审核</option><option>审核不通过</option><option>未开始</option><option>进行中</option><option>下架</option></select>
+            <button class="btn btn-default">查询</button>
+            <button class="btn btn-danger">清除</button>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-default" onclick="openLogModal('助力活动')">操作日志</button>
+            <button class="btn btn-primary" onclick="openModal('modal-fission')">+ 新增活动</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr>
+            <th>活动名称</th><th>活动时间</th><th>邀请人数</th><th>创建人</th><th>状态</th><th>创建时间</th><th width="200">操作</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-fission-detail')">邀请助力领乘车券-端午</span></td>
+              <td>2026-06-01 ~ 2026-06-10</td>
+              <td>3 人</td>
+              <td>张明</td>
+              <td><span class="status status-pending-review">待审核</span></td>
+              <td>2026-05-28 10:15</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-fission')">编辑</button>
+                <button class="btn btn-text">通过</button>
+                <button class="btn btn-text">不通过</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-fission-detail')">邀请助力-测试活动</span></td>
+              <td>2026-05-20 ~ 2026-05-30</td>
+              <td>5 人</td>
+              <td>李婷</td>
+              <td><span class="status status-rejected">审核不通过</span></td>
+              <td>2026-05-18 14:30</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-fission')">编辑</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-fission-detail')">邀请助力领乘车券-暑期拉新</span></td>
+              <td>2026-07-01 ~ 2026-08-31</td>
+              <td>3 人</td>
+              <td>张明</td>
+              <td><span class="status status-not-started">未开始</span></td>
+              <td>2026-05-25 11:20</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-fission')">编辑</button>
+                <button class="btn btn-text">下架</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-fission-detail')">邀请助力领乘车券-劳动节</span></td>
+              <td>2026-05-01 ~ 2026-05-08</td>
+              <td>3 人</td>
+              <td>王强</td>
+              <td><span class="status status-running">进行中</span></td>
+              <td>2026-04-28 09:50</td>
+              <td>
+                <button class="btn btn-text">下架</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-fission-detail')">邀请助力领乘车券-五一</span></td>
+              <td>2026-04-28 ~ 2026-05-05</td>
+              <td>3 人</td>
+              <td>李婷</td>
+              <td><span class="status status-offline">下架</span></td>
+              <td>2026-04-25 10:02</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-fission')">编辑</button>
+                <button class="btn btn-text">上架</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-fission-detail')">邀请助力-春节回乡</span></td>
+              <td>2026-01-20 ~ 2026-02-10</td>
+              <td>3 人</td>
+              <td>李婷</td>
+              <td><span class="status status-offline">下架</span></td>
+              <td>2026-01-15 16:40</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-fission')">编辑</button>
+                <button class="btn btn-text">上架</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 限时领券 -->
+      <div id="tab-limit" class="tab-pane">
+        <a class="back-link" onclick="backToHome()">返回活动中心</a>
+        <div class="toolbar">
+          <div class="filter">
+            <input type="text" placeholder="活动名称" />
+            <select><option>全部状态</option><option>待审核</option><option>审核不通过</option><option>未开始</option><option>进行中</option><option>下架</option></select>
+            <button class="btn btn-default">查询</button>
+            <button class="btn btn-danger">清除</button>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-default" onclick="openLogModal('限时领券活动')">操作日志</button>
+            <button class="btn btn-primary" onclick="openModal('modal-limit')">+ 新增活动</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr>
+            <th>活动名称</th><th>活动时间</th><th>关联渠道码</th><th>状态</th><th width="180">操作</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-limit-detail')">限时领券-端午专享</span></td>
+              <td>2026-06-01 ~ 2026-06-05</td>
+              <td>2 个</td>
+              <td><span class="status status-pending-review">待审核</span></td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-limit')">编辑</button>
+                <button class="btn btn-text">通过</button>
+                <button class="btn btn-text">不通过</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-limit-detail')">限时领券-测试活动</span></td>
+              <td>2026-05-20 ~ 2026-05-25</td>
+              <td>1 个</td>
+              <td><span class="status status-rejected">审核不通过</span></td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-limit')">编辑</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-limit-detail')">限时领券-暑期大促</span></td>
+              <td>2026-07-01 ~ 2026-07-07</td>
+              <td>3 个</td>
+              <td><span class="status status-not-started">未开始</span></td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-limit')">编辑</button>
+                <button class="btn btn-text">下架</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-limit-detail')">限时领券-劳动节专享</span></td>
+              <td>2026-05-01 ~ 2026-05-03</td>
+              <td>1 个</td>
+              <td><span class="status status-running">进行中</span></td>
+              <td>
+                <button class="btn btn-text">下架</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-limit-detail')">限时领券-春节福利</span></td>
+              <td>2026-01-25 ~ 2026-01-31</td>
+              <td>2 个</td>
+              <td><span class="status status-offline">下架</span></td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-limit')">编辑</button>
+                <button class="btn btn-text">上架</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 扫码领券（新增类型） -->
+      <div id="tab-scan" class="tab-pane">
+        <a class="back-link" onclick="backToHome()">返回活动中心</a>
+        <div class="info-block">
+          <strong>本次新增活动类型。</strong>用户扫描已绑定的渠道码后，先弹出营销弹窗，点击领取后区分新老用户发放对应券/券包；可配置同一用户领取次数。
+        </div>
+        <div class="toolbar">
+          <div class="filter">
+            <input type="text" placeholder="活动名称" />
+            <select><option>全部状态</option><option>未开始</option><option>进行中</option><option>下架</option></select>
+            <button class="btn btn-default">查询</button>
+            <button class="btn btn-danger">清除</button>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-default" onclick="openLogModal('扫码领券活动')">操作日志</button>
+            <button class="btn btn-primary" onclick="openModal('modal-scan')">+ 新增活动</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr>
+            <th>活动名称</th><th>活动时间</th><th>关联渠道码</th><th>每人可领</th><th>创建人</th><th>状态</th><th>创建时间</th><th width="180">操作</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-scan-detail')">扫码领券-端午地推拉新</span></td>
+              <td>2026-06-01 00:00:00 ~ 2026-06-10 23:59:59</td>
+              <td><span class="channel-tip" data-channels="五一地推-成都站、抖音直播间">2 个</span></td>
+              <td>1 次</td>
+              <td>李敏</td>
+              <td><span class="status status-pending-review">待审核</span></td>
+              <td>2026-05-28 14:30:22</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-scan')">编辑</button>
+                <button class="btn btn-text">通过</button>
+                <button class="btn btn-text">不通过</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-scan-detail')">扫码领券-测试活动</span></td>
+              <td>2026-05-20 00:00:00 ~ 2026-05-30 23:59:59</td>
+              <td><span class="channel-tip" data-channels="线下海报">1 个</span></td>
+              <td>2 次</td>
+              <td>张伟</td>
+              <td><span class="status status-rejected">审核不通过</span></td>
+              <td>2026-05-18 09:15:03</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-scan')">编辑</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-scan-detail')">扫码领券-暑期校园推广</span></td>
+              <td>2026-07-01 00:00:00 ~ 2026-08-31 23:59:59</td>
+              <td><span class="channel-tip" data-channels="校园地推-北京、校园地推-上海、校园地推-广州、校园地推-成都">4 个</span></td>
+              <td>1 次</td>
+              <td>王强</td>
+              <td><span class="status status-not-started">未开始</span></td>
+              <td>2026-05-25 11:42:18</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-scan')">编辑</button>
+                <button class="btn btn-text">下架</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-scan-detail')">扫码领券-地推拉新-五一</span></td>
+              <td>2026-05-01 00:00:00 ~ 2026-05-08 23:59:59</td>
+              <td><span class="channel-tip" data-channels="五一地推-成都站、线下海报、商场合作-春熙路">3 个</span></td>
+              <td>1 次</td>
+              <td>李敏</td>
+              <td><span class="status status-running">进行中</span></td>
+              <td>2026-04-20 16:08:45</td>
+              <td>
+                <button class="btn btn-text">下架</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-scan-detail')">扫码领券-春节返乡</span></td>
+              <td>2026-01-20 00:00:00 ~ 2026-02-10 23:59:59</td>
+              <td><span class="channel-tip" data-channels="春运海报、火车站地推">2 个</span></td>
+              <td>1 次</td>
+              <td>王强</td>
+              <td><span class="status status-offline">下架</span></td>
+              <td>2026-01-10 10:22:37</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-scan')">编辑</button>
+                <button class="btn btn-text">上架</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-scan-detail')">扫码领券-元旦活动</span></td>
+              <td>2025-12-30 00:00:00 ~ 2026-01-03 23:59:59</td>
+              <td><span class="channel-tip" data-channels="元旦海报">1 个</span></td>
+              <td>3 次</td>
+              <td>张伟</td>
+              <td><span class="status status-offline">下架</span></td>
+              <td>2025-12-25 08:50:11</td>
+              <td>
+                <button class="btn btn-text" onclick="openModal('modal-scan')">编辑</button>
+                <button class="btn btn-text">上架</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- 页面：会员活动 -->
+    <div id="page-member" class="page">
+      <div class="breadcrumb">运营管理 / <span>会员活动</span></div>
+
+      <!-- 入口首页：九宫格 -->
+      <div id="member-home" class="activity-home">
+        <div class="info-block">
+          <strong>活动互斥规则：</strong>同一时间段内，同类型活动仅允许一个生效。<br>
+          • <strong>普通活动：</strong>同一时间仅允许一个普通新会员礼包活动生效。<br>
+          • <strong>地区活动：</strong>同一地区同一时间仅允许一个地区活动生效；不同地区的活动可同时存在。<br>
+          • <strong>普通 + 地区共存时（地区优先）：</strong>若普通活动与地区活动时间重叠，地区用户优先命中地区活动，其余用户走普通活动。
+        </div>
+        <div class="entry-section-title">会员活动</div>
+        <div class="entry-grid">
+          <div class="entry-card" onclick="enterMember('normal')">
+            <div class="entry-icon">礼</div>
+            <div class="entry-text">
+              <div class="entry-title">新会员礼包</div>
+              <div class="entry-desc">用户首次注册会员可获得的奖励</div>
+            </div>
+          </div>
+          <div class="entry-card" onclick="enterMember('region')">
+            <div class="entry-icon">区</div>
+            <div class="entry-text">
+              <div class="entry-title">新会员礼包（地区）</div>
+              <div class="entry-desc">仅配置区域的首次注册会员可以获得对应奖励</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 列表页 -->
+      <div id="member-list" style="display:none;">
+        <a class="back-link" onclick="backToMemberHome()">返回会员活动</a>
+        <div class="toolbar">
+          <div class="filter">
+            <input type="text" placeholder="活动名称" />
+            <select><option>全部状态</option><option>待审核</option><option>审核不通过</option><option>未开始</option><option>进行中</option><option>下架</option></select>
+            <button class="btn btn-default">查询</button>
+            <button class="btn btn-danger">清除</button>
+          </div>
+          <button class="btn btn-primary" id="btn-add-member" onclick="openMemberModal()">+ 新增活动</button>
+        </div>
+        <table>
+          <thead><tr>
+            <th>活动名称</th><th>活动时间</th><th>创建人</th><th>状态</th><th>创建时间</th><th width="180">操作</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-member-detail')">新人注册礼包-端午节</span></td>
+              <td>2026-06-01 00:00:00 ~ 2026-06-10 23:59:59</td>
+              <td>张明</td>
+              <td><span class="status status-pending-review">待审核</span></td>
+              <td>2026-05-28 09:15</td>
+              <td>
+                <button class="btn btn-text" onclick="openMemberModal()">编辑</button>
+                <button class="btn btn-text">通过</button>
+                <button class="btn btn-text">不通过</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-member-detail')">新人礼包-测试活动</span></td>
+              <td>2026-05-20 00:00:00 ~ 2026-05-30 23:59:59</td>
+              <td>李婷</td>
+              <td><span class="status status-rejected">审核不通过</span></td>
+              <td>2026-05-18 14:30</td>
+              <td>
+                <button class="btn btn-text" onclick="openMemberModal()">编辑</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-member-detail')">新人注册礼包-暑期拉新</span></td>
+              <td>2026-07-01 00:00:00 ~ 2026-08-31 23:59:59</td>
+              <td>张明</td>
+              <td><span class="status status-not-started">未开始</span></td>
+              <td>2026-05-25 11:20</td>
+              <td>
+                <button class="btn btn-text" onclick="openMemberModal()">编辑</button>
+                <button class="btn btn-text">下架</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-member-detail')">新人注册礼包-五一拉新</span></td>
+              <td>2026-04-25 00:00:00 ~ 2026-05-31 23:59:59</td>
+              <td>王强</td>
+              <td><span class="status status-running">进行中</span></td>
+              <td>2026-04-25 10:02</td>
+              <td>
+                <button class="btn btn-text">下架</button>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="name-link" onclick="openDrawer('drawer-member-detail')">新人礼包-春节活动</span></td>
+              <td>2026-01-25 00:00:00 ~ 2026-02-10 23:59:59</td>
+              <td>李婷</td>
+              <td><span class="status status-offline">下架</span></td>
+              <td>2026-01-20 16:40</td>
+              <td>
+                <button class="btn btn-text" onclick="openMemberModal()">编辑</button>
+                <button class="btn btn-text">上架</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 页面 2：渠道码中心 -->
+    <div id="page-channel" class="page">
+      <div class="breadcrumb">运营管理 / <span>渠道码中心</span></div>
+
+      <div class="info-block">
+        <strong>说明：</strong>渠道码独立创建。活动侧可在配置时按需关联多个渠道码；同一渠道码也可被多个活动复用（多对多关系）。
+        <br>本次升级：二维码下载图片中心叠加云滴 logo；自动生成可复制的小程序页面路径（带渠道参数）；微信 + 支付宝聚合码（双端聚合一码，统计仍按端区分）。
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="color:#606266;font-size:13px;white-space:nowrap;">时间</span>
+          <input type="text" placeholder="开始日期" style="width:110px;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;" />
+          <span style="color:#909399;">至</span>
+          <input type="text" placeholder="结束日期" style="width:110px;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;" />
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="color:#606266;font-size:13px;white-space:nowrap;">渠道名称</span>
+          <select style="width:160px;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;"><option>请选择渠道名称</option></select>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="color:#606266;font-size:13px;white-space:nowrap;">应用端</span>
+          <select style="width:140px;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;"><option>请选择应用端</option><option>微信小程序</option><option>支付宝小程序</option></select>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="color:#606266;font-size:13px;white-space:nowrap;">渠道码状态</span>
+          <select style="width:120px;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;"><option>请选择</option><option>生效中</option><option>已失效</option></select>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px;">
+          <button class="btn btn-default" style="color:#e6a23c;border-color:#e6a23c;">相关说明配置</button>
+          <button class="btn btn-default" onclick="openLogModal('渠道码中心')">操作日志</button>
+          <button class="btn btn-default">导出</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:16px;">
+        <button class="btn btn-primary">筛选</button>
+        <button class="btn btn-danger">清空</button>
+        <button class="btn btn-primary" style="background:#1bbc9c;">+ 新增</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+      <table style="min-width:1400px;">
+        <thead><tr>
+          <th>渠道ID</th><th>渠道名称</th><th>渠道链接</th><th>应用端</th><th>名称</th><th>扫码次数（PV）</th><th>扫码次数（UV）</th><th>注册用户数</th><th>渠道注册支付用户数</th><th>非渠道注册支付用户数</th><th>首单订单金额</th><th>首订单佣金金额</th><th>复购订单金额</th><th>复购订单佣金金额</th>
+        </tr></thead>
+        <tbody>
+          <!-- 渠道 364：微信 + 支付宝 -->
+          <tr>
+            <td rowspan="2" style="vertical-align:middle;">364</td>
+            <td rowspan="2" style="vertical-align:middle;">
+              城市陆良网 <br><span class="status status-running">生效中</span>
+            </td>
+            <td>
+              <a href="#" style="color:#1bbc9c;">https://ayundi.cn/s/s/86MtjEWC0</a> <button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;padding:0;vertical-align:middle;" title="复制链接"><svg width="14" height="14" viewBox="0 0 1024 1024" fill="#1bbc9c"><path d="M891 822V167a34 34 0 0 0-34-34H202C202 95 233 64 271 64h620c38 0 69 31 69 69v620c0 38-31 69-69 69zM822 271v620c0 38-31 69-69 69H133A69 69 0 0 1 64 891V271c0-38 31-69 69-69h620c38 0 69 31 69 69zM684 409H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69zm0 207H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69z"/></svg></button>
+              <div style="margin-top:4px;"><button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;gap:2px;" title="下载码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1bbc9c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M12 15l-4-4M12 15l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></button> <button class="btn btn-text" style="font-size:12px;">复制小程序路径</button></div>
+            </td>
+            <td>微信小程序</td>
+            <td>微信订阅号</td>
+            <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          </tr>
+          <tr>
+            <td>
+              <a href="#" style="color:#1bbc9c;">https://ayundi.cn/s/s/A3kPmQx1</a> <button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;padding:0;vertical-align:middle;" title="复制链接"><svg width="14" height="14" viewBox="0 0 1024 1024" fill="#1bbc9c"><path d="M891 822V167a34 34 0 0 0-34-34H202C202 95 233 64 271 64h620c38 0 69 31 69 69v620c0 38-31 69-69 69zM822 271v620c0 38-31 69-69 69H133A69 69 0 0 1 64 891V271c0-38 31-69 69-69h620c38 0 69 31 69 69zM684 409H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69zm0 207H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69z"/></svg></button>
+              <div style="margin-top:4px;"><button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;gap:2px;" title="下载码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1bbc9c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M12 15l-4-4M12 15l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></button></div>
+            </td>
+            <td>支付宝小程序</td>
+            <td>微信订阅号</td>
+            <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          </tr>
+
+          <!-- 渠道 363：仅微信 -->
+          <tr>
+            <td>363</td>
+            <td>
+              渠道商-第二批100 <br><span class="status status-running">生效中</span>
+            </td>
+            <td>
+              <a href="#" style="color:#1bbc9c;">https://ayundi.cn/s/s/V8jQiAe</a> <button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;padding:0;vertical-align:middle;" title="复制链接"><svg width="14" height="14" viewBox="0 0 1024 1024" fill="#1bbc9c"><path d="M891 822V167a34 34 0 0 0-34-34H202C202 95 233 64 271 64h620c38 0 69 31 69 69v620c0 38-31 69-69 69zM822 271v620c0 38-31 69-69 69H133A69 69 0 0 1 64 891V271c0-38 31-69 69-69h620c38 0 69 31 69 69zM684 409H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69zm0 207H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69z"/></svg></button>
+              <div style="margin-top:4px;"><button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;gap:2px;" title="下载码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1bbc9c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M12 15l-4-4M12 15l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></button> <button class="btn btn-text" style="font-size:12px;">复制小程序路径</button></div>
+            </td>
+            <td>微信小程序</td>
+            <td>微信小程序</td>
+            <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          </tr>
+
+          <!-- 渠道 362：微信 + 支付宝 -->
+          <tr>
+            <td rowspan="2" style="vertical-align:middle;">362</td>
+            <td rowspan="2" style="vertical-align:middle;">
+              渠道商-第二批099 <br><span class="status status-running">生效中</span>
+            </td>
+            <td>
+              <a href="#" style="color:#1bbc9c;">https://ayundi.cn/s/s/V8jQiAV</a> <button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;padding:0;vertical-align:middle;" title="复制链接"><svg width="14" height="14" viewBox="0 0 1024 1024" fill="#1bbc9c"><path d="M891 822V167a34 34 0 0 0-34-34H202C202 95 233 64 271 64h620c38 0 69 31 69 69v620c0 38-31 69-69 69zM822 271v620c0 38-31 69-69 69H133A69 69 0 0 1 64 891V271c0-38 31-69 69-69h620c38 0 69 31 69 69zM684 409H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69zm0 207H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69z"/></svg></button>
+              <div style="margin-top:4px;"><button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;gap:2px;" title="下载码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1bbc9c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M12 15l-4-4M12 15l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></button> <button class="btn btn-text" style="font-size:12px;">复制小程序路径</button></div>
+            </td>
+            <td>微信小程序</td>
+            <td>微信小程序</td>
+            <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          </tr>
+          <tr>
+            <td>
+              <a href="#" style="color:#1bbc9c;">https://ayundi.cn/s/s/B9kRjBV</a> <button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;padding:0;vertical-align:middle;" title="复制链接"><svg width="14" height="14" viewBox="0 0 1024 1024" fill="#1bbc9c"><path d="M891 822V167a34 34 0 0 0-34-34H202C202 95 233 64 271 64h620c38 0 69 31 69 69v620c0 38-31 69-69 69zM822 271v620c0 38-31 69-69 69H133A69 69 0 0 1 64 891V271c0-38 31-69 69-69h620c38 0 69 31 69 69zM684 409H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69zm0 207H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69z"/></svg></button>
+              <div style="margin-top:4px;"><button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;gap:2px;" title="下载码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1bbc9c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M12 15l-4-4M12 15l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></button></div>
+            </td>
+            <td>支付宝小程序</td>
+            <td>微信小程序</td>
+            <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          </tr>
+
+          <!-- 渠道 361：仅微信 -->
+          <tr>
+            <td>361</td>
+            <td>
+              渠道商-第二批098 <br><span class="status status-running">生效中</span>
+            </td>
+            <td>
+              <a href="#" style="color:#1bbc9c;">https://ayundi.cn/s/s/V8jQiAM</a> <button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;padding:0;vertical-align:middle;" title="复制链接"><svg width="14" height="14" viewBox="0 0 1024 1024" fill="#1bbc9c"><path d="M891 822V167a34 34 0 0 0-34-34H202C202 95 233 64 271 64h620c38 0 69 31 69 69v620c0 38-31 69-69 69zM822 271v620c0 38-31 69-69 69H133A69 69 0 0 1 64 891V271c0-38 31-69 69-69h620c38 0 69 31 69 69zM684 409H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69zm0 207H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69z"/></svg></button>
+              <div style="margin-top:4px;"><button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;gap:2px;" title="下载码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1bbc9c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M12 15l-4-4M12 15l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></button> <button class="btn btn-text" style="font-size:12px;">复制小程序路径</button></div>
+            </td>
+            <td>微信小程序</td>
+            <td>微信小程序</td>
+            <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          </tr>
+
+          <!-- 渠道 360：仅微信 -->
+          <tr>
+            <td>360</td>
+            <td>
+              渠道商-第二批097 <br><span class="status status-running">生效中</span>
+            </td>
+            <td>
+              <a href="#" style="color:#1bbc9c;">https://ayundi.cn/s/s/V8jQiAB</a> <button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;padding:0;vertical-align:middle;" title="复制链接"><svg width="14" height="14" viewBox="0 0 1024 1024" fill="#1bbc9c"><path d="M891 822V167a34 34 0 0 0-34-34H202C202 95 233 64 271 64h620c38 0 69 31 69 69v620c0 38-31 69-69 69zM822 271v620c0 38-31 69-69 69H133A69 69 0 0 1 64 891V271c0-38 31-69 69-69h620c38 0 69 31 69 69zM684 409H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69zm0 207H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69z"/></svg></button>
+              <div style="margin-top:4px;"><button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;gap:2px;" title="下载码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1bbc9c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M12 15l-4-4M12 15l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></button> <button class="btn btn-text" style="font-size:12px;">复制小程序路径</button></div>
+            </td>
+            <td>微信小程序</td>
+            <td>微信小程序</td>
+            <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          </tr>
+
+          <!-- 渠道 359：仅微信 -->
+          <tr>
+            <td>359</td>
+            <td>
+              渠道商-第二批096 <br><span class="status status-running">生效中</span>
+            </td>
+            <td>
+              <a href="#" style="color:#1bbc9c;">https://ayundi.cn/s/s/V8jQiA3</a> <button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;padding:0;vertical-align:middle;" title="复制链接"><svg width="14" height="14" viewBox="0 0 1024 1024" fill="#1bbc9c"><path d="M891 822V167a34 34 0 0 0-34-34H202C202 95 233 64 271 64h620c38 0 69 31 69 69v620c0 38-31 69-69 69zM822 271v620c0 38-31 69-69 69H133A69 69 0 0 1 64 891V271c0-38 31-69 69-69h620c38 0 69 31 69 69zM684 409H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69zm0 207H202a34 34 0 0 0 0 69h482a34 34 0 0 0 0-69z"/></svg></button>
+              <div style="margin-top:4px;"><button class="btn btn-text" style="font-size:12px;display:inline-flex;align-items:center;gap:2px;" title="下载码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1bbc9c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M12 15l-4-4M12 15l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></button> <button class="btn btn-text" style="font-size:12px;">复制小程序路径</button></div>
+            </td>
+            <td>微信小程序</td>
+            <td>微信小程序</td>
+            <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- 页面：渠道活动乘客端展示 -->
+    <div id="page-passenger" class="page">
+      <div class="breadcrumb">运营管理 / <span>渠道活动乘客端展示</span></div>
+      <div style="display:flex;justify-content:center;align-items:flex-start;padding:40px 0;">
+        <!-- 手机外壳 -->
+        <div id="phone-shell" style="width:375px;border-radius:40px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.25);border:8px solid #1a1a1a;background:#1a1a1a;position:relative;user-select:none;">
+          <!-- 状态栏 -->
+          <div style="height:44px;background:#1a1a1a;display:flex;align-items:center;justify-content:center;">
+            <div style="width:80px;height:6px;background:#333;border-radius:3px;"></div>
+          </div>
+          <!-- 弹窗蒙层 -->
+          <div id="popup-overlay" style="background:#2a2a2a;height:640px;display:flex;flex-direction:column;align-items:center;padding:24px 0 20px;position:relative;overflow:hidden;">
+            <!-- 标题 -->
+            <div style="font-size:26px;font-weight:800;color:#f5c842;letter-spacing:2px;margin-bottom:4px;">渠道专属活动</div>
+            <div id="btn-rules" style="align-self:flex-end;margin-right:24px;color:#ccc;font-size:13px;cursor:pointer;" onclick="toggleRulesSheet()">活动规则 ›</div>
+            <!-- 卡片轮播区域 -->
+            <div id="carousel-wrap" style="position:relative;margin-top:24px;width:100%;height:340px;overflow:hidden;cursor:grab;">
+              <div id="carousel-track" style="display:flex;gap:12px;position:absolute;left:0;top:0;height:100%;transition:transform .35s cubic-bezier(.4,0,.2,1);padding:0 40px;">
+                <div class="act-card" style="flex:0 0 280px;height:340px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#ff6b6b,#ee5a24);position:relative;">
+                  <div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:8px;">扫码领券-端午地推</div>
+                  <div style="background:rgba(255,255,255,.9);border-radius:8px;padding:10px 24px;font-size:13px;color:#333;">活动营销弹窗</div>
+                  <div style="position:absolute;bottom:14px;font-size:11px;color:rgba(255,255,255,.7);">点击领取优惠券</div>
+                </div>
+                <div class="act-card" style="flex:0 0 280px;height:340px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#6c5ce7,#a29bfe);position:relative;">
+                  <div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:8px;">限时领券-暑期特惠</div>
+                  <div style="background:rgba(255,255,255,.9);border-radius:8px;padding:10px 24px;font-size:13px;color:#333;">活动营销弹窗</div>
+                  <div style="position:absolute;bottom:14px;font-size:11px;color:rgba(255,255,255,.7);">点击进入活动页面</div>
+                </div>
+                <div class="act-card" style="flex:0 0 280px;height:340px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#00b894,#00cec9);position:relative;">
+                  <div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:8px;">助力活动-邀请有礼</div>
+                  <div style="background:rgba(255,255,255,.9);border-radius:8px;padding:10px 24px;font-size:13px;color:#333;">活动营销弹窗</div>
+                  <div style="position:absolute;bottom:14px;font-size:11px;color:rgba(255,255,255,.7);">点击进入活动页面</div>
+                </div>
+              </div>
+              <!-- 左右箭头 -->
+              <div id="arr-left" onclick="carouselPrev()" style="position:absolute;left:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;background:rgba(0,0,0,.4);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;opacity:0;transition:opacity .2s;">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><polyline points="8,1 3,6 8,11"/></svg>
+              </div>
+              <div id="arr-right" onclick="carouselNext()" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;background:rgba(0,0,0,.4);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;opacity:0;transition:opacity .2s;">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><polyline points="4,1 9,6 4,11"/></svg>
+              </div>
+            </div>
+            <!-- 分页指示器 -->
+            <div id="carousel-dots" style="display:flex;gap:8px;margin-top:20px;"></div>
+            <!-- 滑动提示 -->
+            <div style="margin-top:20px;color:#ccc;font-size:13px;border-bottom:1px solid #999;padding-bottom:2px;font-style:italic;">滑动查看全部活动</div>
+            <!-- 关闭按钮 -->
+            <div onclick="closePopup()" style="margin-top:18px;width:36px;height:36px;border:2px solid #999;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+              <svg width="14" height="14" viewBox="0 0 14 14" stroke="#999" stroke-width="2" stroke-linecap="round"><line x1="2" y1="2" x2="12" y2="12"/><line x1="12" y1="2" x2="2" y2="12"/></svg>
+            </div>
+
+            <!-- 活动规则底部弹窗 -->
+            <div id="rules-sheet" style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;transform:translateY(100%);transition:transform .3s ease;z-index:10;max-height:420px;display:flex;flex-direction:column;">
+              <div style="padding:14px 16px 0;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+                <div style="font-size:16px;font-weight:600;color:#303133;">活动规则</div>
+                <div onclick="toggleRulesSheet()" style="cursor:pointer;font-size:18px;color:#909399;">×</div>
+              </div>
+              <div style="padding:12px 16px 20px;overflow-y:auto;font-size:13px;color:#606266;line-height:2;">
+                <p style="margin:0 0 8px;font-weight:600;color:#303133;">一、活动说明</p>
+                <p style="margin:0 0 6px;">1. 本活动为渠道专属活动，用户通过扫描指定渠道码参与。</p>
+                <p style="margin:0 0 6px;">2. 活动期间内，符合条件的用户可领取对应优惠券/券包。</p>
+                <p style="margin:0 0 12px;">3. 每位用户的领取次数以活动配置为准，达到上限后不可再次领取。</p>
+                <p style="margin:0 0 8px;font-weight:600;color:#303133;">二、参与条件</p>
+                <p style="margin:0 0 6px;">1. 用户需通过扫描渠道码进入小程序。</p>
+                <p style="margin:0 0 6px;">2. 新用户：未在平台注册过的用户，可领取新用户专属券。</p>
+                <p style="margin:0 0 12px;">3. 老用户：已在平台注册过的用户，可领取老用户专属券。</p>
+                <p style="margin:0 0 8px;font-weight:600;color:#303133;">三、使用规则</p>
+                <p style="margin:0 0 6px;">1. 优惠券领取后自动发放至账户，可在「我的优惠券」中查看。</p>
+                <p style="margin:0 0 6px;">2. 优惠券使用规则以券面说明为准。</p>
+                <p style="margin:0;">3. 本活动最终解释权归平台所有。</p>
+              </div>
+            </div>
+            <!-- 蒙层 -->
+            <div id="rules-mask" onclick="toggleRulesSheet()" style="position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.4);z-index:9;opacity:0;pointer-events:none;transition:opacity .3s;"></div>
+          </div>
+          <!-- 关闭后的应用背景 + 悬浮气泡 -->
+          <div id="app-bg" style="display:none;height:640px;position:relative;overflow:hidden;">
+            <img src="首页.png" style="width:100%;height:100%;object-fit:cover;object-position:top;display:block;" />
+            <!-- 悬浮倒计时气泡 -->
+            <div id="float-bubble" onclick="reopenPopup()" class="float-bubble">
+              <div class="float-bubble-ring"></div>
+              <div class="float-bubble-icon">🎁</div>
+              <div class="float-bubble-text">
+                <div style="font-size:11px;font-weight:600;color:#fff;line-height:1.2;">渠道专属活动</div>
+                <div id="bubble-countdown" style="font-size:13px;font-weight:700;color:#ffe066;line-height:1.2;">05:00</div>
+              </div>
+            </div>
+          </div>
+          <!-- 底部横条 -->
+          <div style="height:20px;background:#1a1a1a;display:flex;align-items:center;justify-content:center;">
+            <div style="width:120px;height:4px;background:#444;border-radius:2px;"></div>
+          </div>
+        </div>
+
+        <!-- 右侧说明 -->
+        <div style="margin-left:48px;max-width:380px;padding-top:20px;">
+          <h3 style="margin:0 0 16px;font-size:18px;color:#303133;">渠道码扫码后 - 多活动承接弹窗</h3>
+          <div style="font-size:13px;color:#606266;line-height:2;">
+            <p style="margin:0 0 12px;">用户扫描渠道码进入小程序后，系统查询该渠道码当前绑定的<strong>所有生效中活动</strong>，以滑动弹窗形式展示。</p>
+            <div style="background:#f5f7fa;border-radius:6px;padding:12px 14px;margin-bottom:12px;">
+              <div style="font-weight:600;margin-bottom:6px;color:#303133;">交互规则：</div>
+              <ul style="margin:0;padding-left:18px;">
+                <li>支持左右滑动切换活动卡片</li>
+                <li>每张卡片展示该活动配置的<strong>营销弹窗图</strong></li>
+                <li>卡片顺序：<strong>最新编辑的活动优先</strong></li>
+                <li>点击卡片进入对应活动领取/参与流程</li>
+                <li>点击「活动规则」展示底部弹窗活动规则</li>
+              </ul>
+            </div>
+            <div style="background:#f5f7fa;border-radius:6px;padding:12px 14px;margin-bottom:12px;">
+              <div style="font-weight:600;margin-bottom:6px;color:#303133;">关闭逻辑：</div>
+              <ul style="margin:0;padding-left:18px;">
+                <li>点击底部 × 按钮关闭弹窗</li>
+                <li>关闭后<strong>所有活动弹窗一并关闭</strong></li>
+                <li>弹窗关闭后，屏幕右下角滑入<strong>带倒计时的悬浮气泡</strong></li>
+              </ul>
+            </div>
+            <div style="background:#f5f7fa;border-radius:6px;padding:12px 14px;margin-bottom:12px;">
+              <div style="font-weight:600;margin-bottom:6px;color:#303133;">悬浮气泡规则：</div>
+              <ul style="margin:0;padding-left:18px;">
+                <li>关闭弹窗后，右下角出现「渠道专属活动」悬浮气泡</li>
+                <li>气泡带 <strong>5 分钟倒计时</strong>，营造紧迫感</li>
+                <li>带呼吸光圈动效，吸引用户注意</li>
+                <li>点击气泡 → <strong>重新打开活动弹窗</strong>，倒计时重置</li>
+                <li>倒计时结束后气泡变灰，文案变为「已结束」</li>
+              </ul>
+            </div>
+            <div style="background:#fffbe6;border-radius:6px;padding:12px 14px;border:1px solid #ffe58f;">
+              <div style="font-weight:600;margin-bottom:6px;color:#d48806;">交互演示：</div>
+              <ul style="margin:0;padding-left:18px;color:#874d00;">
+                <li>左右拖拽卡片或点击箭头切换活动</li>
+                <li>点击右上角「活动规则 ›」查看底部弹窗</li>
+                <li>点击底部 × 关闭 → 查看悬浮气泡倒计时</li>
+                <li>点击悬浮气泡 → 重新打开活动弹窗</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ================== 弹窗：新人礼包 ================== -->
+<div id="modal-newuser" class="modal-mask" onclick="if(event.target===this) closeModal(this.id)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">新会员礼包配置</div>
+      <button class="modal-close" onclick="closeModal('modal-newuser')">×</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="form-row">
+        <div class="form-label required">活动名称 <span class="badge badge-new">新</span></div>
+        <div class="form-content"><input type="text" placeholder="例：新人注册礼包-五一拉新" /></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label required">活动时间 <span class="badge badge-new">新</span></div>
+        <div class="form-content">
+          <div class="dt-input">
+            <span class="placeholder">开始时间</span>
+            <span class="sep">至</span>
+            <span class="placeholder">结束时间</span>
+          </div>
+          <div class="dt-error">请选择活动时间</div>
+          <div class="dt-panel">
+            <div class="dt-panel-header">
+              <input type="text" placeholder="开始日期" />
+              <input type="text" placeholder="开始时间" />
+              <div class="dt-arrow">›</div>
+              <input type="text" placeholder="结束日期" />
+              <input type="text" placeholder="结束时间" />
+            </div>
+            <div class="dt-calendars">
+              <div class="dt-calendar">
+                <div class="dt-cal-header"><span>«</span><span>‹</span> 2026 年 5 月 <span>›</span><span>»</span></div>
+                <div class="dt-cal-grid">
+                  <div class="day-label">日</div><div class="day-label">一</div><div class="day-label">二</div><div class="day-label">三</div><div class="day-label">四</div><div class="day-label">五</div><div class="day-label">六</div>
+                  <div class="day dimmed">26</div><div class="day dimmed">27</div><div class="day dimmed">28</div><div class="day dimmed">29</div><div class="day dimmed">30</div><div class="day">1</div><div class="day">2</div>
+                  <div class="day">3</div><div class="day">4</div><div class="day">5</div><div class="day">6</div><div class="day">7</div><div class="day">8</div><div class="day">9</div>
+                  <div class="day">10</div><div class="day">11</div><div class="day">12</div><div class="day">13</div><div class="day">14</div><div class="day">15</div><div class="day">16</div>
+                  <div class="day">17</div><div class="day">18</div><div class="day">19</div><div class="day">20</div><div class="day">21</div><div class="day">22</div><div class="day">23</div>
+                  <div class="day">24</div><div class="day">25</div><div class="day">26</div><div class="day">27</div><div class="day">28</div><div class="day today">29</div><div class="day">30</div>
+                  <div class="day">31</div>
+                </div>
+              </div>
+              <div class="dt-calendar">
+                <div class="dt-cal-header"><span>«</span><span>‹</span> 2026 年 6 月 <span>›</span><span>»</span></div>
+                <div class="dt-cal-grid">
+                  <div class="day-label">日</div><div class="day-label">一</div><div class="day-label">二</div><div class="day-label">三</div><div class="day-label">四</div><div class="day-label">五</div><div class="day-label">六</div>
+                  <div class="day dimmed">31</div><div class="day">1</div><div class="day">2</div><div class="day">3</div><div class="day">4</div><div class="day">5</div><div class="day">6</div>
+                  <div class="day">7</div><div class="day">8</div><div class="day">9</div><div class="day">10</div><div class="day">11</div><div class="day">12</div><div class="day">13</div>
+                  <div class="day">14</div><div class="day">15</div><div class="day">16</div><div class="day">17</div><div class="day">18</div><div class="day">19</div><div class="day">20</div>
+                  <div class="day">21</div><div class="day">22</div><div class="day">23</div><div class="day">24</div><div class="day">25</div><div class="day">26</div><div class="day">27</div>
+                  <div class="day">28</div><div class="day">29</div><div class="day">30</div><div class="day dimmed">1</div><div class="day dimmed">2</div><div class="day dimmed">3</div><div class="day dimmed">4</div>
+                </div>
+              </div>
+            </div>
+            <div class="dt-panel-footer">
+              <button class="btn btn-default">清空</button>
+              <button class="btn btn-primary">确定</button>
+            </div>
+          </div>
+          <div class="form-tip">同一时间仅允许一个普通新会员礼包活动生效；若与地区活动时间重叠，地区用户将优先命中地区活动。</div>
+          <button class="btn btn-default" style="margin-top:8px;font-size:12px;color:#e6a23c;border-color:#e6a23c;" onclick="openModal('modal-conflict')">触发冲突弹窗（交互演示效果用）</button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">入会门槛 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content">无门槛，注册即成为会员</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">入会礼包 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content">
+          <div class="block">
+            <label><input type="checkbox" checked /> 送积分 <input type="number" value="15" style="width:80px;margin-left:8px;" /> 分</label>
+          </div>
+          <div class="block">
+            <div class="block-title"><label><input type="checkbox" checked /> 送优惠券</label> <button class="btn btn-primary" style="margin-left:auto;padding:4px 10px;font-size:12px;">+ 添加优惠券</button></div>
+            <table class="coupon-table">
+              <thead><tr><th>优惠券名称</th><th>类型</th><th>金额</th><th>剩余数量</th><th>赠券数</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td>立减 5-领后 7</td><td>代金券</td><td>5.0</td><td>0</td><td><input type="number" value="1" /></td><td><button class="btn btn-text danger">删除</button></td></tr>
+                <tr><td>儿童代金券</td><td>代金券</td><td>3.0</td><td>99932106</td><td><input type="number" value="1" /></td><td><button class="btn btn-text danger">删除</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">注册成功弹窗图 <span class="badge badge-new">新</span></div>
+        <div class="form-content">
+          <div class="upload-box">+</div>
+          <div class="form-tip">建议尺寸 640px × 720px，PNG / JPG，1MB 以内。未上传则展示设计统一提供的默认图。</div>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('modal-newuser')">取消</button>
+      <button class="btn btn-primary">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 弹窗：新会员礼包（地区） ================== -->
+<div id="modal-newuser-region" class="modal-mask" onclick="if(event.target===this) closeModal(this.id)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">新会员礼包配置（地区）</div>
+      <button class="modal-close" onclick="closeModal('modal-newuser-region')">×</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="form-row">
+        <div class="form-label required">活动名称 <span class="badge badge-new">新</span></div>
+        <div class="form-content"><input type="text" placeholder="例：新人礼包-川中地区专享" /></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label required">活动时间 <span class="badge badge-new">新</span></div>
+        <div class="form-content">
+          <div class="dt-input">
+            <span class="placeholder">开始时间</span>
+            <span class="sep">至</span>
+            <span class="placeholder">结束时间</span>
+          </div>
+          <div class="dt-error">请选择活动时间</div>
+          <div class="dt-panel">
+            <div class="dt-panel-header">
+              <input type="text" placeholder="开始日期" />
+              <input type="text" placeholder="开始时间" />
+              <div class="dt-arrow">›</div>
+              <input type="text" placeholder="结束日期" />
+              <input type="text" placeholder="结束时间" />
+            </div>
+            <div class="dt-calendars">
+              <div class="dt-calendar">
+                <div class="dt-cal-header"><span>«</span><span>‹</span> 2026 年 5 月 <span>›</span><span>»</span></div>
+                <div class="dt-cal-grid">
+                  <div class="day-label">日</div><div class="day-label">一</div><div class="day-label">二</div><div class="day-label">三</div><div class="day-label">四</div><div class="day-label">五</div><div class="day-label">六</div>
+                  <div class="day dimmed">26</div><div class="day dimmed">27</div><div class="day dimmed">28</div><div class="day dimmed">29</div><div class="day dimmed">30</div><div class="day">1</div><div class="day">2</div>
+                  <div class="day">3</div><div class="day">4</div><div class="day">5</div><div class="day">6</div><div class="day">7</div><div class="day">8</div><div class="day">9</div>
+                  <div class="day">10</div><div class="day">11</div><div class="day">12</div><div class="day">13</div><div class="day">14</div><div class="day">15</div><div class="day">16</div>
+                  <div class="day">17</div><div class="day">18</div><div class="day">19</div><div class="day">20</div><div class="day">21</div><div class="day">22</div><div class="day">23</div>
+                  <div class="day">24</div><div class="day">25</div><div class="day">26</div><div class="day">27</div><div class="day">28</div><div class="day today">29</div><div class="day">30</div>
+                  <div class="day">31</div>
+                </div>
+              </div>
+              <div class="dt-calendar">
+                <div class="dt-cal-header"><span>«</span><span>‹</span> 2026 年 6 月 <span>›</span><span>»</span></div>
+                <div class="dt-cal-grid">
+                  <div class="day-label">日</div><div class="day-label">一</div><div class="day-label">二</div><div class="day-label">三</div><div class="day-label">四</div><div class="day-label">五</div><div class="day-label">六</div>
+                  <div class="day dimmed">31</div><div class="day">1</div><div class="day">2</div><div class="day">3</div><div class="day">4</div><div class="day">5</div><div class="day">6</div>
+                  <div class="day">7</div><div class="day">8</div><div class="day">9</div><div class="day">10</div><div class="day">11</div><div class="day">12</div><div class="day">13</div>
+                  <div class="day">14</div><div class="day">15</div><div class="day">16</div><div class="day">17</div><div class="day">18</div><div class="day">19</div><div class="day">20</div>
+                  <div class="day">21</div><div class="day">22</div><div class="day">23</div><div class="day">24</div><div class="day">25</div><div class="day">26</div><div class="day">27</div>
+                  <div class="day">28</div><div class="day">29</div><div class="day">30</div><div class="day dimmed">1</div><div class="day dimmed">2</div><div class="day dimmed">3</div><div class="day dimmed">4</div>
+                </div>
+              </div>
+            </div>
+            <div class="dt-panel-footer">
+              <button class="btn btn-default">清空</button>
+              <button class="btn btn-primary">确定</button>
+            </div>
+          </div>
+          <div class="form-tip">同一地区同一时间仅允许一个地区活动生效；不同地区可同时存在。若与普通活动时间重叠，地区用户将优先命中本地区活动。</div>
+          <button class="btn btn-default" style="margin-top:8px;font-size:12px;color:#e6a23c;border-color:#e6a23c;" onclick="openModal('modal-conflict-region')">触发冲突弹窗（交互演示效果用）</button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">入会门槛 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content">无门槛，注册即成为会员</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">入会礼包 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content">
+          <div class="block">
+            <label><input type="checkbox" /> 送积分 <input type="number" value="0" style="width:80px;margin-left:8px;" /> 分</label>
+          </div>
+          <div class="block">
+            <div class="block-title"><label><input type="checkbox" /> 送优惠券</label> <button class="btn btn-primary" style="margin-left:auto;padding:4px 10px;font-size:12px;">+ 添加优惠券</button></div>
+            <table class="coupon-table">
+              <thead><tr><th>优惠券名称</th><th>类型</th><th>金额</th><th>剩余数量</th><th>赠券数</th><th>操作</th></tr></thead>
+              <tbody><tr><td colspan="6" style="text-align:center;color:#c0c4cc;padding:16px;">暂无数据</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label required">参与地区 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content">
+          <div class="multi-select">
+            <span class="tag">云南省 / 昆明市 <span class="x">×</span></span>
+            <span class="tag">云南省 / 曲靖市 <span class="x">×</span></span>
+            <span class="tag">云南省 / 保山市 <span class="x">×</span></span>
+            <span class="multi-select-placeholder">继续选择省/市...</span>
+          </div>
+          <div class="form-tip">仅对所选省/市的首次注册用户生效。现有逻辑，本次不做调整。</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">注册成功弹窗图 <span class="badge badge-new">新</span></div>
+        <div class="form-content">
+          <div class="upload-box">+</div>
+          <div class="form-tip">建议尺寸 640px × 720px，PNG / JPG，1MB 以内。未上传则展示设计统一提供的默认图。</div>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('modal-newuser-region')">取消</button>
+      <button class="btn btn-primary">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 弹窗：返程券 ================== -->
+<div id="modal-return" class="modal-mask" onclick="if(event.target===this) closeModal(this.id)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">返程券配置</div>
+      <button class="modal-close" onclick="closeModal('modal-return')">×</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="form-row">
+        <div class="form-label required">活动名称 <span class="badge badge-new">新</span></div>
+        <div class="form-content"><input type="text" placeholder="例：返程券-成都-绵阳" /></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label required">活动时间 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><input type="text" placeholder="开始日期 ~ 结束日期" /></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label required">优惠券 ID <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><input type="text" placeholder="请输入优惠券 ID" /></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">目标用户 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content">
+          <div class="multi-select">
+            <span class="tag">新用户首次下单 <span class="x">×</span></span>
+            <span class="tag">宜良返程有礼 <span class="x">×</span></span>
+            <span class="tag">春运返程活动用户 <span class="x">×</span></span>
+            <span class="tag">国庆返程活动目标用户 <span class="x">×</span></span>
+            <span class="multi-select-placeholder">请选择标签名称（多选）</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">活动 banner <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content">
+          <div class="upload-box">+</div>
+          <div class="form-tip">宽 343px / 高 55px，PNG / JPG，1MB 以内</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">下单成功后弹窗图 <span class="badge badge-new">新</span></div>
+        <div class="form-content">
+          <div class="upload-box">+</div>
+          <div class="form-tip">未上传则展示设计统一提供的默认图</div>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('modal-return')">取消</button>
+      <button class="btn btn-primary">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 弹窗：助力活动 ================== -->
+<div id="modal-fission" class="modal-mask" onclick="if(event.target===this) closeModal(this.id)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">助力活动配置</div>
+      <button class="modal-close" onclick="closeModal('modal-fission')">×</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="form-row">
+        <div class="form-label required">活动名称 <span class="badge badge-new">新</span></div>
+        <div class="form-content"><input type="text" placeholder="例：邀请助力领乘车券-五一" /></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label required">活动时间 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><input type="text" placeholder="开始日期 ~ 结束日期" /></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label required">活动有效期 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><select style="width:100px;"><option>按小时</option><option>按天</option></select> <input type="number" value="24" style="width:80px;" /> 小时</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label required">发起人奖励 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><input type="text" placeholder="请输入优惠券 ID" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">助力人奖励 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><input type="text" placeholder="请输入优惠券 ID" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label required">活动次数 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><input type="number" value="1" style="width:120px;" /> 次</div>
+      </div>
+      <div class="form-row">
+        <div class="form-label required">邀请人数 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><input type="number" value="3" style="width:120px;" /> 人</div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">主题色 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><input type="text" value="#ff570c" style="width:160px;" /></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">活动主题背景图 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><div class="upload-box">+</div></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">弹窗宣传图 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><div class="upload-box">+</div></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">海报背景图 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><div class="upload-box">+</div></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label required">邀请卡标题 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><input type="text" value="急急急！帮我点一点，免费领乘车券~" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">邀请卡 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><div class="upload-box">+</div></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">是否关联渠道码 <span class="badge badge-new">新</span></div>
+        <div class="form-content">
+          <label class="switch"><input type="checkbox" id="fission-channel-switch" onchange="toggleFissionChannel(this)" /><span class="slider"></span></label>
+          <span class="form-tip" style="margin-left:10px;">开启后，可关联渠道码用于推广；扫码用户进入小程序后弹出营销弹窗，可直接跳转活动，非扫码用户仍可从活动入口正常参与</span>
+        </div>
+      </div>
+      <div id="fission-channel-config" style="display:none;">
+        <div class="form-row">
+          <div class="form-label required">关联渠道码 <span class="badge badge-new">新</span></div>
+          <div class="form-content"><div class="multi-select"><span class="multi-select-placeholder">请输入关键词搜索渠道码（多选）</span></div></div>
+        </div>
+        <div class="block" style="margin-top:6px;">
+          <div class="block-title">营销弹窗配置 <span class="badge badge-new">新</span></div>
+          <div class="form-row" style="margin-bottom:10px;">
+            <div class="form-label required">主弹窗图</div>
+            <div class="form-content"><div class="upload-box">+</div><div class="form-tip">请上传大小不超过 1MB，宽度 640px、高度 720px，格式为 PNG / JPG 的文件</div></div>
+          </div>
+          <div class="form-row" style="margin-bottom:0;">
+            <div class="form-label required">活动规则</div>
+            <div class="form-content">
+              <div class="rich-editor">
+                <div class="rich-toolbar">
+                  <button title="标题">H</button>
+                  <button title="加粗"><b>B</b></button>
+                  <button title="字号">T<sub style="font-size:9px;">x</sub></button>
+                  <button title="字体">F</button>
+                  <button title="斜体"><i>I</i></button>
+                  <button title="下划线"><u>U</u></button>
+                  <button title="删除线"><s>S</s></button>
+                  <span class="divider"></span>
+                  <button title="文字颜色">✎</button>
+                  <button title="背景色">▰</button>
+                  <button title="链接">⌘</button>
+                </div>
+                <div class="rich-toolbar">
+                  <button title="无序列表">≡</button>
+                  <button title="对齐">⫶</button>
+                  <button title="引用">"</button>
+                  <button title="表情">☺</button>
+                  <button title="图片">▣</button>
+                  <button title="表格">▦</button>
+                  <button title="代码">&lt;/&gt;</button>
+                  <span class="divider"></span>
+                  <button title="撤销">↶</button>
+                  <button title="重做">↷</button>
+                  <button title="全屏">⛶</button>
+                </div>
+                <div class="rich-content" contenteditable="true" data-placeholder="请输入内容"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">小程序页面路径</div>
+        <div class="form-content">
+          <div class="path-row">
+            <span>/pages/promoter/user-fission/index</span>
+            <button class="btn btn-text">复制</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('modal-fission')">取消</button>
+      <button class="btn btn-primary">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 弹窗：限时领券 ================== -->
+<div id="modal-limit" class="modal-mask" onclick="if(event.target===this) closeModal(this.id)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">限时领券配置</div>
+      <button class="modal-close" onclick="closeModal('modal-limit')">×</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="info-block">本次在限时领券上补充「是否关联渠道码 / 关联渠道码」及「营销弹窗配置」字段，其他配置项保持现有结构不变。</div>
+
+      <div class="form-row">
+        <div class="form-label required">活动名称 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><input type="text" placeholder="活动名称" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label required">活动时间 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><input type="text" placeholder="开始时间 ~ 结束时间" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">使用说明 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><textarea placeholder="展示在乘客端，可用线路自动添加"></textarea></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">使用条件 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><label class="switch"><input type="checkbox" /><span class="slider"></span></label> <span class="form-tip" style="margin-left:10px;">仅新用户可用</span></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">与优惠券互斥 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><label class="switch"><input type="checkbox" checked /><span class="slider"></span></label> <span class="form-tip" style="margin-left:10px;">下单立减活动不可与优惠券叠加使用</span></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">是否可重复参与 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><label class="switch"><input type="checkbox" checked /><span class="slider"></span></label></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">扫码补票是否可用 <span class="badge badge-reuse">复用</span></div>
+        <div class="form-content"><label class="switch"><input type="checkbox" /><span class="slider"></span></label></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">是否关联渠道码 <span class="badge badge-new">新</span></div>
+        <div class="form-content">
+          <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+          <span class="form-tip" style="margin-left:10px;">开启后，可关联渠道码用于推广；扫码用户进入小程序后弹出营销弹窗，可直接跳转活动，非扫码用户仍可从活动入口正常参与</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-label required">关联渠道码 <span class="badge badge-new">新</span></div>
+        <div class="form-content"><div class="multi-select"><span class="tag">五一地推-成都站 <span class="x">×</span></span><span class="multi-select-placeholder">请选择关联渠道码（多选）</span></div></div>
+      </div>
+
+      <div class="block" style="margin-top:6px;">
+        <div class="block-title">营销弹窗配置 <span class="badge badge-new">新</span></div>
+        <div class="form-row" style="margin-bottom:10px;">
+          <div class="form-label required">主弹窗图</div>
+          <div class="form-content"><div class="upload-box">+</div><div class="form-tip">宽 640px / 高 720px，PNG / JPG，1MB 以内</div></div>
+        </div>
+        <div class="form-row" style="margin-bottom:0;">
+          <div class="form-label">活动规则</div>
+          <div class="form-content"><textarea placeholder="请输入"></textarea></div>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('modal-limit')">取消</button>
+      <button class="btn btn-primary">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 弹窗：扫码领券活动（新增） ================== -->
+<div id="modal-scan" class="modal-mask" onclick="if(event.target===this) closeModal(this.id)">
+  <div class="modal" style="width:960px;">
+    <div class="modal-header">
+      <div class="modal-title">扫码领券活动配置 <span class="badge badge-new">新增活动类型</span></div>
+      <button class="modal-close" onclick="closeModal('modal-scan')">×</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="info-block">用户扫描已绑定渠道码后弹出营销弹窗，点击领取后区分新老用户发放对应券/券包。新用户口径：<strong>未在平台注册过的用户</strong>。</div>
+
+      <div class="form-row">
+        <div class="form-label required">活动名称</div>
+        <div class="form-content"><input type="text" placeholder="例：扫码领券-地推拉新-五一" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-label required">活动时间</div>
+        <div class="form-content">
+          <input type="text" placeholder="开始日期 ~ 结束日期" />
+          <div class="form-tip">同一渠道码在同一时间段内仅允许关联一个扫码领券活动；保存时系统将自动校验渠道码时间冲突。</div>
+          <button class="btn btn-default" style="margin-top:8px;font-size:12px;color:#e6a23c;border-color:#e6a23c;" onclick="openModal('modal-scan-conflict')">触发冲突弹窗（交互演示效果用）</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-label required">关联渠道码</div>
+        <div class="form-content"><div class="multi-select"><span class="tag">五一地推-成都站 <span class="x">×</span></span><span class="tag">抖音直播间 <span class="x">×</span></span><span class="tag">线下海报 <span class="x">×</span></span><span class="multi-select-placeholder">请输入关键词</span></div></div>
+      </div>
+
+      <div class="block-title" style="margin-top:16px;display:flex;align-items:center;gap:12px;">
+        活动奖励配置
+        <div id="scan-user-toggle" onclick="toggleScanUserType()" style="width:40px;height:22px;border-radius:11px;background:#dcdfe6;position:relative;cursor:pointer;transition:background .25s;flex-shrink:0;">
+          <div style="width:18px;height:18px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .25s;"></div>
+        </div>
+        <span style="font-size:13px;font-weight:400;color:#606266;">区分新老用户发放</span>
+        <span id="scan-toggle-tip" style="font-size:12px;font-weight:400;color:#f56c6c;">关闭时新老用户领取相同奖励</span>
+      </div>
+
+      <!-- 统一发放（开关关闭时显示） -->
+      <div id="scan-coupon-unified">
+        <div class="form-row">
+          <div class="form-label">优惠券/礼包</div>
+          <div class="form-content">
+            <div class="block">
+              <table class="coupon-table">
+                <thead><tr><th>序号</th><th>优惠券名称</th><th>所属礼包</th><th>金额/个</th><th>剩余数量</th><th>每次领取数量</th><th>操作</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>通用立减 8 元</td><td>通用礼包</td><td>8</td><td>50,000</td><td><input type="number" value="1" /></td><td><button class="btn btn-text danger">删除</button></td></tr>
+                </tbody>
+              </table>
+              <button class="btn btn-primary" style="margin-top:8px;padding:4px 10px;font-size:12px;" onclick="openModal('modal-coupon-select')">+ 添加优惠券</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 区分新老用户（开关开启时显示） -->
+      <div id="scan-coupon-split" style="display:none;">
+        <div class="form-row">
+          <div class="form-label">新用户券/礼包</div>
+          <div class="form-content">
+            <div class="block">
+              <table class="coupon-table">
+                <thead><tr><th>序号</th><th>优惠券名称</th><th>所属礼包</th><th>金额/个</th><th>剩余数量</th><th>每次领取数量</th><th>操作</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>新人立减 10 元</td><td>新人礼包</td><td>10</td><td>9,800</td><td><input type="number" value="1" /></td><td><button class="btn btn-text danger">删除</button></td></tr>
+                  <tr><td>2</td><td>新人 5 折券</td><td>新人礼包</td><td>—</td><td>5,000</td><td><input type="number" value="1" /></td><td><button class="btn btn-text danger">删除</button></td></tr>
+                </tbody>
+              </table>
+              <button class="btn btn-primary" style="margin-top:8px;padding:4px 10px;font-size:12px;" onclick="openModal('modal-coupon-select')">+ 添加优惠券</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-label">老用户券/礼包</div>
+          <div class="form-content">
+            <div class="block">
+              <table class="coupon-table">
+                <thead><tr><th>序号</th><th>优惠券名称</th><th>所属礼包</th><th>金额/个</th><th>剩余数量</th><th>每次领取数量</th><th>操作</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>回归立减 5 元</td><td>回归礼包</td><td>5</td><td>20,000</td><td><input type="number" value="1" /></td><td><button class="btn btn-text danger">删除</button></td></tr>
+                </tbody>
+              </table>
+              <button class="btn btn-primary" style="margin-top:8px;padding:4px 10px;font-size:12px;" onclick="openModal('modal-coupon-select')">+ 添加优惠券</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label required">同一用户可领取次数</div>
+        <div class="form-content"><input type="number" value="1" style="width:120px;" /> 次 <span class="form-tip" style="margin-left:10px;">按本活动维度控制；达到上限时前台 toast：已达到领取上限，下次活动再来~</span></div>
+      </div>
+
+
+      <div class="block" style="margin-top:6px;">
+        <div class="block-title">营销弹窗配置</div>
+        <div class="form-row" style="margin-bottom:10px;">
+          <div class="form-label required">主弹窗图</div>
+          <div class="form-content"><div class="upload-box">+</div><div class="form-tip">请上传 大小不超过 <strong>1MB</strong> 宽度 <strong style="color:#f56c6c;">640 px</strong>，高度 <strong style="color:#f56c6c;">720 px</strong> 格式为 <strong>png/jpg</strong> 的文件</div></div>
+        </div>
+        <div class="form-row" style="margin-bottom:0;">
+          <div class="form-label required">活动规则</div>
+          <div class="form-content">
+            <div class="rich-editor">
+              <div class="rich-toolbar">
+                <button title="标题">H</button>
+                <button title="加粗"><b>B</b></button>
+                <button title="字号">T<sub style="font-size:9px;">x</sub></button>
+                <button title="字体">F</button>
+                <button title="斜体"><i>I</i></button>
+                <button title="下划线"><u>U</u></button>
+                <button title="删除线"><s>S</s></button>
+                <span class="divider"></span>
+                <button title="文字颜色">✎</button>
+                <button title="背景色">▰</button>
+                <button title="链接">⌘</button>
+              </div>
+              <div class="rich-toolbar">
+                <button title="无序列表">≡</button>
+                <button title="对齐">⫶</button>
+                <button title="引用">"</button>
+                <button title="表情">☺</button>
+                <button title="图片">▣</button>
+                <button title="表格">▦</button>
+                <button title="代码">&lt;/&gt;</button>
+                <span class="divider"></span>
+                <button title="撤销">↶</button>
+                <button title="重做">↷</button>
+                <button title="全屏">⛶</button>
+              </div>
+              <div class="rich-content" contenteditable="true" data-placeholder="请输入内容"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('modal-scan')">取消</button>
+      <button class="btn btn-primary">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 弹窗：添加优惠券 ================== -->
+<div id="modal-coupon-select" class="modal-mask" onclick="if(event.target===this) closeModal(this.id)">
+  <div class="modal" style="width:1080px;max-width:96vw;">
+    <div class="modal-header">
+      <div class="modal-title">添加优惠券</div>
+      <button class="modal-close" onclick="closeModal('modal-coupon-select')">×</button>
+    </div>
+    <div class="modal-body">
+
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="color:#606266;font-size:13px;white-space:nowrap;">隶属公司</span>
+          <input type="text" placeholder="请输入公司名称" style="width:170px;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;" />
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="color:#606266;font-size:13px;white-space:nowrap;">优惠券名称</span>
+          <input type="text" placeholder="请输入优惠券名称" style="width:170px;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;" />
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label style="display:flex;align-items:center;gap:3px;font-size:13px;color:#606266;cursor:pointer;"><input type="radio" name="coupon-type" checked /> 优惠券</label>
+          <label style="display:flex;align-items:center;gap:3px;font-size:13px;color:#606266;cursor:pointer;"><input type="radio" name="coupon-type" /> 礼包</label>
+        </div>
+        <button class="btn btn-primary">查询</button>
+      </div>
+
+      <table>
+        <thead><tr>
+          <th width="36"><input type="checkbox" /></th>
+          <th>优惠名称</th><th>金额/个</th><th>有效期</th><th>可用线路</th><th>剩余数量</th><th>归属批次</th><th>归属礼包</th><th>归属供应商</th><th>创建人</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td><input type="checkbox" /></td>
+            <td>保险优惠券满5减3</td><td>3</td><td>领取后9天有效</td><td>全部线路</td><td>1998</td><td>202603批次</td><td>保险优惠券</td><td>云南云滴汽车服务有限公司</td><td>徐继兵</td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" /></td>
+            <td>保险优惠券满减</td><td>1</td><td>领取后12天有效</td><td>全部线路</td><td>999</td><td>202603批次</td><td>保险优惠券</td><td>云南云滴汽车服务有限公司</td><td>徐继兵</td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" /></td>
+            <td>保险优惠券折扣</td><td>100</td><td>领取后20天有效</td><td>全部线路</td><td>994</td><td>202603批次</td><td>保险优惠券</td><td>云南云滴汽车服务有限公司</td><td>徐继兵</td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" /></td>
+            <td>保险优惠券代金</td><td>10</td><td>领取后30天有效</td><td>全部线路</td><td>998</td><td>202603批次</td><td>保险优惠券</td><td>云南云滴汽车服务有限公司</td><td>徐继兵</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="display:flex;justify-content:flex-end;align-items:center;gap:14px;padding:16px 0 4px;font-size:13px;color:#606266;">
+        <span>共 123 条</span>
+        <select style="padding:4px 6px;border:1px solid #dcdfe6;border-radius:4px;font-size:12px;">
+          <option>10 条/页</option><option>20 条/页</option><option>50 条/页</option>
+        </select>
+        <button class="btn btn-default" style="padding:4px 10px;">‹</button>
+        <button class="btn btn-primary" style="padding:4px 12px;">1</button>
+        <button class="btn btn-default" style="padding:4px 10px;">2</button>
+        <button class="btn btn-default" style="padding:4px 10px;">3</button>
+        <button class="btn btn-default" style="padding:4px 10px;">4</button>
+        <button class="btn btn-default" style="padding:4px 10px;">5</button>
+        <button class="btn btn-default" style="padding:4px 10px;">6</button>
+        <span>…</span>
+        <button class="btn btn-default" style="padding:4px 10px;">13</button>
+        <button class="btn btn-default" style="padding:4px 10px;">›</button>
+        <span>前往 <input type="number" value="1" style="width:50px;padding:4px;border:1px solid #dcdfe6;border-radius:4px;text-align:center;" /> 页</span>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" onclick="closeModal('modal-coupon-select')">取消</button>
+      <button class="btn btn-primary">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 弹窗：渠道码详情 ================== -->
+<div id="modal-channel-detail" class="modal-mask" onclick="if(event.target===this) closeModal(this.id)">
+  <div class="modal" style="width:840px;">
+    <div class="modal-header">
+      <div class="modal-title">渠道码详情 - 五一地推-成都站</div>
+      <button class="modal-close" onclick="closeModal('modal-channel-detail')">×</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="form-row">
+        <div class="form-label">渠道码 ID</div>
+        <div class="form-content">CH202605001</div>
+      </div>
+      <div class="form-row">
+        <div class="form-label">渠道名称</div>
+        <div class="form-content">五一地推-成都站</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">二维码下载</div>
+        <div class="form-content">
+          <div class="qr-card">
+            <div class="qr-img"><div class="qr-logo">云滴</div></div>
+            <div class="qr-meta">微信小程序码<br>累计扫码 1,205</div>
+            <button class="btn btn-default" style="margin-top:8px;">下载图片</button>
+          </div>
+          <div class="qr-card">
+            <div class="qr-img"><div class="qr-logo">云滴</div></div>
+            <div class="qr-meta">支付宝小程序码<br>累计扫码 487</div>
+            <button class="btn btn-default" style="margin-top:8px;">下载图片</button>
+          </div>
+          <div class="qr-card" style="background:#f7fffc;border:1px dashed #1bbc9c;">
+            <div class="qr-img"><div class="qr-logo">云滴</div></div>
+            <div class="qr-meta"><strong>聚合码 <span class="badge badge-new">新</span></strong><br>双端共用，统计仍区分</div>
+            <button class="btn btn-primary" style="margin-top:8px;">下载聚合码</button>
+          </div>
+          <div class="form-tip" style="margin-top:10px;">所有二维码下载图片中心已叠加「云滴」logo</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">小程序页面路径 <span class="badge badge-new">新</span></div>
+        <div class="form-content">
+          <div class="path-row">
+            <span>pages/activity/scan-coupon/index?activityId=2001&channelCodeId=CH202605001</span>
+            <button class="btn btn-text">复制</button>
+          </div>
+          <div class="form-tip">该路径自动带渠道参数，可用于公众号菜单、视频号挂载、小程序内跳转、微信生态分享。</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">已绑定的活动 <span class="badge badge-new">新</span></div>
+        <div class="form-content">
+          <table class="coupon-table">
+            <thead><tr><th>活动名称</th><th>活动类型</th><th>状态</th><th>关联时间</th></tr></thead>
+            <tbody>
+              <tr><td>新人注册礼包-五一拉新</td><td>新人礼包</td><td><span class="status status-running">进行中</span></td><td>2026-04-25</td></tr>
+              <tr><td>扫码领券-地推拉新-五一</td><td>扫码领券</td><td><span class="status status-running">进行中</span></td><td>2026-05-01</td></tr>
+              <tr><td>限时领券-劳动节专享</td><td>限时领券</td><td><span class="status status-not-started">未开始</span></td><td>2026-05-05</td></tr>
+            </tbody>
+          </table>
+          <div class="form-tip">说明：渠道码与活动为多对多关系。绑定操作在「活动配置」侧维护，本页面仅作只读展示。</div>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeModal('modal-channel-detail')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 弹窗：操作日志（通用） ================== -->
+<div id="modal-log" class="modal-mask" onclick="if(event.target===this) closeModal(this.id)">
+  <div class="modal" style="width:1080px;max-width:96vw;">
+    <div class="modal-header">
+      <div class="modal-title" id="log-modal-title">活动配置操作日志</div>
+      <button class="modal-close" onclick="closeModal('modal-log')">×</button>
+    </div>
+    <div class="modal-body">
+
+      <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="color:#606266;font-size:13px;white-space:nowrap;">操作时间</span>
+          <input type="text" placeholder="开始时间 至 结束时间" style="width:280px;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;" />
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="color:#606266;font-size:13px;white-space:nowrap;">操作人</span>
+          <select style="width:160px;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
+            <option>请选择</option><option>张明</option><option>李婷</option><option>王强</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="color:#606266;font-size:13px;white-space:nowrap;">操作类型</span>
+          <select style="width:160px;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
+            <option>请选择</option><option>新增</option><option>编辑</option><option>审核通过</option><option>审核不通过</option><option>上架</option><option>下架</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-primary">查询</button>
+          <button class="btn btn-danger">清空</button>
+        </div>
+      </div>
+
+      <table>
+        <thead><tr>
+          <th>操作时间</th><th>操作方</th><th>操作人</th><th>操作类型</th><th>日志内容</th><th>原内容</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td>2026-05-29 16:48:53</td>
+            <td>系统管理员-后台</td>
+            <td><span class="name-link">张明</span></td>
+            <td>新增</td>
+            <td>新增活动「邀请助力领乘车券-端午」</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>2026-05-28 14:12:33</td>
+            <td>系统管理员-后台</td>
+            <td><span class="name-link">李婷</span></td>
+            <td>编辑</td>
+            <td>修改活动有效期：24 小时 → 48 小时</td>
+            <td>活动有效期：24 小时</td>
+          </tr>
+          <tr>
+            <td>2026-05-28 13:57:41</td>
+            <td>系统管理员-后台</td>
+            <td><span class="name-link">王强</span></td>
+            <td>审核通过</td>
+            <td>审核通过活动「邀请助力领乘车券-劳动节」</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>2026-05-28 13:52:36</td>
+            <td>系统管理员-后台</td>
+            <td><span class="name-link">李婷</span></td>
+            <td>编辑</td>
+            <td>关联渠道码新增：抖音直播间</td>
+            <td>关联渠道码：五一地推-成都站</td>
+          </tr>
+          <tr>
+            <td>2026-05-27 16:14:51</td>
+            <td>系统管理员-后台</td>
+            <td><span class="name-link">李婷</span></td>
+            <td>下架</td>
+            <td>下架活动「邀请助力-春节回乡」</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>2026-05-25 11:20:18</td>
+            <td>系统管理员-后台</td>
+            <td><span class="name-link">张明</span></td>
+            <td>新增</td>
+            <td>新增活动「邀请助力领乘车券-暑期拉新」</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>2026-05-18 14:30:02</td>
+            <td>系统管理员-后台</td>
+            <td><span class="name-link">王强</span></td>
+            <td>审核不通过</td>
+            <td>驳回原因：发起人奖励券库存不足</td>
+            <td>—</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="display:flex;justify-content:flex-end;align-items:center;gap:14px;padding:16px 0 4px;font-size:13px;color:#606266;">
+        <span>共 7 条</span>
+        <select style="padding:4px 6px;border:1px solid #dcdfe6;border-radius:4px;font-size:12px;">
+          <option>10 条/页</option><option>20 条/页</option><option>50 条/页</option>
+        </select>
+        <button class="btn btn-default" style="padding:4px 10px;">‹</button>
+        <button class="btn btn-primary" style="padding:4px 12px;">1</button>
+        <button class="btn btn-default" style="padding:4px 10px;">›</button>
+        <span>前往 <input type="number" value="1" style="width:50px;padding:4px;border:1px solid #dcdfe6;border-radius:4px;text-align:center;" /> 页</span>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeModal('modal-log')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 弹窗：活动时间冲突提示（地区） ================== -->
+<div id="modal-conflict-region" class="modal-mask" onclick="if(event.target===this) closeModal(this.id)">
+  <div class="modal" style="width:520px;">
+    <div class="modal-header">
+      <div class="modal-title" style="color:#e6a23c;">⚠ 活动时间冲突</div>
+      <button class="modal-close" onclick="closeModal('modal-conflict-region')">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:#fff5e6;border-left:3px solid #e6a23c;padding:12px 14px;border-radius:0 4px 4px 0;font-size:13px;color:#606266;line-height:1.8;">
+        当前所选地区与已有地区活动存在时间冲突：<br>
+        <strong style="color:#303133;">「新人礼包-川中地区专享」</strong><br>
+        活动时间：2026-05-01 00:00:00 ~ 2026-06-30 23:59:59<br>
+        重叠地区：成都、绵阳<br><br>
+        同一地区同一时间仅允许一个地区活动生效，请调整活动时间或参与地区后重新提交。
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('modal-conflict-region')">返回修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 弹窗：活动时间冲突提示 ================== -->
+<div id="modal-conflict" class="modal-mask" onclick="if(event.target===this) closeModal(this.id)">
+  <div class="modal" style="width:520px;">
+    <div class="modal-header">
+      <div class="modal-title" style="color:#e6a23c;">⚠ 活动时间冲突</div>
+      <button class="modal-close" onclick="closeModal('modal-conflict')">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:#fff5e6;border-left:3px solid #e6a23c;padding:12px 14px;border-radius:0 4px 4px 0;font-size:13px;color:#606266;line-height:1.8;">
+        当前时间段内已存在普通活动：<br>
+        <strong style="color:#303133;">「新人注册礼包-五一拉新」</strong><br>
+        活动时间：2026-04-25 00:00:00 ~ 2026-05-31 23:59:59<br><br>
+        同一时间仅允许一个普通新会员礼包活动生效，请调整活动时间后重新提交。
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('modal-conflict')">返回修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 弹窗：扫码领券渠道码时间冲突提示 ================== -->
+<div id="modal-scan-conflict" class="modal-mask" onclick="if(event.target===this) closeModal(this.id)">
+  <div class="modal" style="width:520px;">
+    <div class="modal-header">
+      <div class="modal-title" style="color:#e6a23c;">⚠ 渠道码时间冲突</div>
+      <button class="modal-close" onclick="closeModal('modal-scan-conflict')">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:#fff5e6;border-left:3px solid #e6a23c;padding:12px 14px;border-radius:0 4px 4px 0;font-size:13px;color:#606266;line-height:1.8;">
+        以下渠道码已被其他扫码领券活动关联且时间重叠：<br><br>
+        <strong style="color:#303133;">渠道码「五一地推-成都站」</strong><br>
+        已关联活动：「扫码领券-五一福利」<br>
+        活动时间：2026-04-28 00:00:00 ~ 2026-05-15 23:59:59<br><br>
+        同一渠道码在同一时间段内仅允许关联一个扫码领券活动，请移除冲突渠道码或调整活动时间后重新提交。
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('modal-scan-conflict')">返回修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 抽屉：会员活动详情 ================== -->
+<div id="drawer-member-detail" class="drawer-mask" onclick="if(event.target===this) closeDrawer(this.id)">
+  <div class="drawer">
+    <div class="drawer-header">
+      <div class="drawer-title">活动详情 - 新人注册礼包-五一拉新</div>
+      <button class="drawer-close" onclick="closeDrawer('drawer-member-detail')">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-row">
+        <div class="drawer-label">活动名称</div>
+        <div class="drawer-value">新人注册礼包-五一拉新</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">活动时间</div>
+        <div class="drawer-value">2026-04-25 00:00:00 ~ 2026-05-31 23:59:59</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">状态</div>
+        <div class="drawer-value"><span class="status status-running">进行中</span></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">创建人</div>
+        <div class="drawer-value">王强</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">创建时间</div>
+        <div class="drawer-value">2026-04-25 10:02</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">入会门槛</div>
+        <div class="drawer-value">无门槛，注册即成为会员</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">送积分</div>
+        <div class="drawer-value">15 分</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">送优惠券</div>
+        <div class="drawer-value">
+          <table class="coupon-table">
+            <thead><tr><th>优惠券名称</th><th>类型</th><th>金额</th><th>赠券数</th></tr></thead>
+            <tbody>
+              <tr><td>立减 5-领后 7</td><td>代金券</td><td>5.0</td><td>1</td></tr>
+              <tr><td>儿童代金券</td><td>代金券</td><td>3.0</td><td>1</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">注册成功弹窗图</div>
+        <div class="drawer-value"><div class="upload-box" style="pointer-events:none;opacity:0.6;">已上传</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 抽屉：助力活动详情 ================== -->
+<div id="drawer-fission-detail" class="drawer-mask" onclick="if(event.target===this) closeDrawer(this.id)">
+  <div class="drawer">
+    <div class="drawer-header">
+      <div class="drawer-title">活动详情 - 邀请助力领乘车券-五一</div>
+      <button class="drawer-close" onclick="closeDrawer('drawer-fission-detail')">×</button>
+    </div>
+    <div class="drawer-body">
+
+      <div class="drawer-row">
+        <div class="drawer-label">活动名称</div>
+        <div class="drawer-value">邀请助力领乘车券-五一</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">活动时间</div>
+        <div class="drawer-value">2026-04-28 00:00:00 ~ 2026-05-05 23:59:59</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">活动有效期</div>
+        <div class="drawer-value">24 小时</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">发起人奖励</div>
+        <div class="drawer-value">CPN20260420005（5 元乘车券）</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">助力人奖励</div>
+        <div class="drawer-value">CPN20260420006（2 元乘车券）</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">活动次数</div>
+        <div class="drawer-value">1 次</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">邀请人数</div>
+        <div class="drawer-value">3 人</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">主题色</div>
+        <div class="drawer-value">
+          <span style="display:inline-block;width:14px;height:14px;background:#ff570c;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid #ebeef5;"></span>
+          #ff570c
+        </div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">活动主题背景图</div>
+        <div class="drawer-value"><div class="upload-box" style="pointer-events:none;opacity:0.6;">已上传</div></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">弹窗宣传图</div>
+        <div class="drawer-value"><div class="upload-box" style="pointer-events:none;opacity:0.6;">已上传</div></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">海报背景图</div>
+        <div class="drawer-value"><div class="upload-box" style="pointer-events:none;opacity:0.6;">已上传</div></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">邀请卡标题</div>
+        <div class="drawer-value">急急急！帮我点一点，免费领乘车券~</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">邀请卡</div>
+        <div class="drawer-value"><div class="upload-box" style="pointer-events:none;opacity:0.6;">已上传</div></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">是否关联渠道码</div>
+        <div class="drawer-value">已开启</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">关联渠道码</div>
+        <div class="drawer-value"><span class="tag">五一地推-成都站</span> <span class="tag">抖音直播间</span></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">营销弹窗图</div>
+        <div class="drawer-value"><div class="upload-box" style="pointer-events:none;opacity:0.6;">已上传</div></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">活动规则</div>
+        <div class="drawer-value" style="background:#fafbfc;border:1px solid #ebeef5;border-radius:4px;padding:10px 12px;line-height:1.7;">
+          <strong>活动玩法</strong><br>
+          1. 用户在活动期内发起助力,邀请 3 位好友帮忙点击即可领取 5 元乘车券；<br>
+          2. 助力好友完成助力后,可领取 2 元乘车券一张；<br>
+          3. 每位用户活动期内可发起 1 次助力。<br>
+          <br>
+          <strong>使用说明</strong><br>
+          • 优惠券有效期以券面为准,过期作废；<br>
+          • 不可叠加其他优惠使用；<br>
+          • 活动最终解释权归云滴出行所有。
+        </div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">小程序页面路径</div>
+        <div class="drawer-value">
+          <div class="path-row" style="margin-top:0;">
+            <span>/pages/promoter/user-fission/index</span>
+            <button class="btn btn-text">复制</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-row" style="margin-top:10px;padding-top:14px;border-top:1px dashed #ebeef5;">
+        <div class="drawer-label">状态</div>
+        <div class="drawer-value"><span class="status status-offline">下架</span></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">创建人</div>
+        <div class="drawer-value">李婷</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">创建时间</div>
+        <div class="drawer-value">2026-04-25 10:02</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ================== 抽屉：返程券详情 ================== -->
+<div id="drawer-return-detail" class="drawer-mask" onclick="if(event.target===this) closeDrawer(this.id)">
+  <div class="drawer">
+    <div class="drawer-header">
+      <div class="drawer-title">活动详情 - 返程券-成都-绵阳</div>
+      <button class="drawer-close" onclick="closeDrawer('drawer-return-detail')">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-row">
+        <div class="drawer-label">活动名称</div>
+        <div class="drawer-value">返程券-成都-绵阳</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">活动时间</div>
+        <div class="drawer-value">2026-05-01 00:00:00 ~ 2026-05-31 23:59:59</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">优惠券 ID</div>
+        <div class="drawer-value">CPN20260420003</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">目标用户</div>
+        <div class="drawer-value"><span class="tag">新用户首次下单</span></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">状态</div>
+        <div class="drawer-value"><span class="status status-running">进行中</span></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">创建人</div>
+        <div class="drawer-value">王强</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">创建时间</div>
+        <div class="drawer-value">2026-04-25 10:02</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">活动 banner</div>
+        <div class="drawer-value"><div class="upload-box" style="pointer-events:none;opacity:0.6;">已上传</div></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">下单成功后弹窗图</div>
+        <div class="drawer-value"><div class="upload-box" style="pointer-events:none;opacity:0.6;">已上传</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 抽屉：限时领券活动详情 ================== -->
+<div id="drawer-limit-detail" class="drawer-mask" onclick="if(event.target===this) closeDrawer(this.id)">
+  <div class="drawer">
+    <div class="drawer-header">
+      <div class="drawer-title">活动详情 - 限时领券-劳动节专享</div>
+      <button class="drawer-close" onclick="closeDrawer('drawer-limit-detail')">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-row">
+        <div class="drawer-label">活动名称</div>
+        <div class="drawer-value">限时领券-劳动节专享</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">活动时间</div>
+        <div class="drawer-value">2026-05-01 00:00:00 ~ 2026-05-03 23:59:59</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">使用说明</div>
+        <div class="drawer-value">可用线路自动添加</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">使用条件</div>
+        <div class="drawer-value">不限（新老用户均可）</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">与优惠券互斥</div>
+        <div class="drawer-value">是</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">是否可重复参与</div>
+        <div class="drawer-value">是</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">扫码补票是否可用</div>
+        <div class="drawer-value">否</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">是否关联渠道码</div>
+        <div class="drawer-value">已开启</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">关联渠道码</div>
+        <div class="drawer-value"><span class="tag">五一地推-成都站</span></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">营销弹窗图</div>
+        <div class="drawer-value"><div class="upload-box" style="pointer-events:none;opacity:0.6;">已上传</div></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">活动规则</div>
+        <div class="drawer-value" style="background:#fafbfc;border:1px solid #ebeef5;border-radius:4px;padding:10px 12px;line-height:1.7;">
+          1. 活动期间用户可在指定页面限时领取乘车优惠券；<br>
+          2. 优惠券有效期以券面为准，过期作废；<br>
+          3. 活动最终解释权归云滴出行所有。
+        </div>
+      </div>
+
+      <div class="drawer-row" style="margin-top:10px;padding-top:14px;border-top:1px dashed #ebeef5;">
+        <div class="drawer-label">状态</div>
+        <div class="drawer-value"><span class="status status-running">进行中</span></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">创建人</div>
+        <div class="drawer-value">王强</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">创建时间</div>
+        <div class="drawer-value">2026-04-26 11:20</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================== 抽屉：扫码领券活动详情 ================== -->
+<div id="drawer-scan-detail" class="drawer-mask" onclick="if(event.target===this) closeDrawer(this.id)">
+  <div class="drawer">
+    <div class="drawer-header">
+      <div class="drawer-title">活动详情 - 扫码领券-地推拉新-五一</div>
+      <button class="drawer-close" onclick="closeDrawer('drawer-scan-detail')">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-row">
+        <div class="drawer-label">活动名称</div>
+        <div class="drawer-value">扫码领券-地推拉新-五一</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">活动时间</div>
+        <div class="drawer-value">2026-05-01 00:00:00 ~ 2026-05-08 23:59:59</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">关联渠道码</div>
+        <div class="drawer-value"><span class="tag">五一地推-成都站</span> <span class="tag">抖音直播间</span> <span class="tag">线下海报</span></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">扫码营销弹窗图</div>
+        <div class="drawer-value"><div class="upload-box" style="pointer-events:none;opacity:0.6;">已上传</div></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">新用户券/券包</div>
+        <div class="drawer-value">
+          <table class="coupon-table">
+            <thead><tr><th>名称</th><th>类型</th><th>发放数量</th></tr></thead>
+            <tbody>
+              <tr><td>新人立减 10 元</td><td>代金券</td><td>1</td></tr>
+              <tr><td>新人 5 折券</td><td>折扣券</td><td>1</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">老用户券/券包</div>
+        <div class="drawer-value">
+          <table class="coupon-table">
+            <thead><tr><th>名称</th><th>类型</th><th>发放数量</th></tr></thead>
+            <tbody>
+              <tr><td>回归立减 5 元</td><td>代金券</td><td>1</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">同一用户可领取次数</div>
+        <div class="drawer-value">1 次</div>
+      </div>
+
+      <div class="drawer-row" style="margin-top:10px;padding-top:14px;border-top:1px dashed #ebeef5;">
+        <div class="drawer-label">状态</div>
+        <div class="drawer-value"><span class="status status-running">进行中</span></div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">创建人</div>
+        <div class="drawer-value">张明</div>
+      </div>
+      <div class="drawer-row">
+        <div class="drawer-label">创建时间</div>
+        <div class="drawer-value">2026-04-28 15:30</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function navTo(name) {
+  document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (name === 'activity') backToHome();
+  if (name === 'member') backToMemberHome();
+}
+function enterActivity(paneId) {
+  const home = document.getElementById('activity-home');
+  if (home) home.style.display = 'none';
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById(paneId).classList.add('active');
+}
+function backToHome() {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  const home = document.getElementById('activity-home');
+  if (home) home.style.display = '';
+}
+let currentMemberType = 'normal';
+function enterMember(type) {
+  currentMemberType = type;
+  document.getElementById('member-home').style.display = 'none';
+  document.getElementById('member-list').style.display = '';
+  var btn = document.getElementById('btn-add-member');
+  if (btn) btn.textContent = type === 'region' ? '+ 新增地区活动' : '+ 新增活动';
+}
+function backToMemberHome() {
+  document.getElementById('member-list').style.display = 'none';
+  document.getElementById('member-home').style.display = '';
+}
+function openMemberModal() {
+  openModal(currentMemberType === 'region' ? 'modal-newuser-region' : 'modal-newuser');
+}
+function openDrawer(id) { document.getElementById(id).classList.add('active'); }
+function closeDrawer(id) { document.getElementById(id).classList.remove('active'); }
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function toggleFissionChannel(el) {
+  var box = document.getElementById('fission-channel-config');
+  if (box) box.style.display = el.checked ? '' : 'none';
+}
+function openLogModal(activityName) {
+  var title = document.getElementById('log-modal-title');
+  if (title) title.textContent = activityName + ' 操作日志';
+  openModal('modal-log');
+}
+
+/* ---- 乘客端轮播 ---- */
+var cIdx = 0, cTotal = 0, cDragging = false, cStartX = 0, cDragDelta = 0;
+function carouselInit() {
+  var cards = document.querySelectorAll('#carousel-track .act-card');
+  cTotal = cards.length;
+  var dotsWrap = document.getElementById('carousel-dots');
+  if (!dotsWrap) return;
+  dotsWrap.innerHTML = '';
+  for (var i = 0; i < cTotal; i++) {
+    var d = document.createElement('div');
+    d.style.cssText = 'width:8px;height:8px;border-radius:50%;background:' + (i === 0 ? '#fff' : '#666') + ';cursor:pointer;transition:background .2s;';
+    d.setAttribute('data-i', i);
+    d.onclick = function(){ carouselGo(+this.getAttribute('data-i')); };
+    dotsWrap.appendChild(d);
+  }
+  carouselGo(0);
+  var wrap = document.getElementById('carousel-wrap');
+  wrap.addEventListener('mousedown', cDown);
+  wrap.addEventListener('mousemove', cMove);
+  wrap.addEventListener('mouseup', cUp);
+  wrap.addEventListener('mouseleave', cUp);
+  wrap.addEventListener('touchstart', function(e){ cDown(e.touches[0]); }, {passive:true});
+  wrap.addEventListener('touchmove', function(e){ cMove(e.touches[0]); }, {passive:true});
+  wrap.addEventListener('touchend', function(){ cUp(); });
+  wrap.addEventListener('mouseenter', function(){ document.getElementById('arr-left').style.opacity='1'; document.getElementById('arr-right').style.opacity='1'; });
+  wrap.addEventListener('mouseleave', function(){ document.getElementById('arr-left').style.opacity='0'; document.getElementById('arr-right').style.opacity='0'; });
+}
+function cDown(e){ cDragging = true; cStartX = e.clientX || e.pageX; cDragDelta = 0; document.getElementById('carousel-track').style.transition='none'; }
+function cMove(e){
+  if (!cDragging) return;
+  cDragDelta = (e.clientX || e.pageX) - cStartX;
+  var base = -(cIdx * 292) + 40;
+  document.getElementById('carousel-track').style.transform = 'translateX(' + (base + cDragDelta) + 'px)';
+}
+function cUp(){
+  if (!cDragging) return;
+  cDragging = false;
+  document.getElementById('carousel-track').style.transition = 'transform .35s cubic-bezier(.4,0,.2,1)';
+  if (cDragDelta < -50) carouselNext();
+  else if (cDragDelta > 50) carouselPrev();
+  else carouselGo(cIdx);
+}
+function carouselGo(i) {
+  cIdx = (i % cTotal + cTotal) % cTotal;
+  var offset = -(cIdx * 292) + 40;
+  document.getElementById('carousel-track').style.transform = 'translateX(' + offset + 'px)';
+  var dots = document.querySelectorAll('#carousel-dots div');
+  dots.forEach(function(d, j){ d.style.background = j === cIdx ? '#fff' : '#666'; });
+  document.querySelectorAll('#carousel-track .act-card').forEach(function(c, j){
+    c.style.opacity = j === cIdx ? '1' : '.45';
+    c.style.transform = j === cIdx ? 'scale(1)' : 'scale(.9)';
+  });
+}
+function carouselNext() { carouselGo(cIdx + 1); }
+function carouselPrev() { carouselGo(cIdx - 1); }
+
+/* ---- 活动规则底部弹窗 ---- */
+var rulesOpen = false;
+function toggleRulesSheet() {
+  rulesOpen = !rulesOpen;
+  document.getElementById('rules-sheet').style.transform = rulesOpen ? 'translateY(0)' : 'translateY(100%)';
+  document.getElementById('rules-mask').style.opacity = rulesOpen ? '1' : '0';
+  document.getElementById('rules-mask').style.pointerEvents = rulesOpen ? 'auto' : 'none';
+}
+
+/* ---- 关闭弹窗 / 悬浮气泡倒计时 ---- */
+var countdownTimer = null;
+var countdownSec = 300;
+function closePopup() {
+  document.getElementById('popup-overlay').style.display = 'none';
+  document.getElementById('app-bg').style.display = '';
+  var bubble = document.getElementById('float-bubble');
+  bubble.className = 'float-bubble';
+  bubble.style.cssText = '';
+  startBubbleCountdown();
+}
+function reopenPopup() {
+  clearInterval(countdownTimer);
+  document.getElementById('app-bg').style.display = 'none';
+  var overlay = document.getElementById('popup-overlay');
+  overlay.style.display = 'flex';
+  rulesOpen = false;
+  document.getElementById('rules-sheet').style.transform = 'translateY(100%)';
+  document.getElementById('rules-mask').style.opacity = '0';
+  document.getElementById('rules-mask').style.pointerEvents = 'none';
+  overlay.offsetHeight;
+  carouselGo(0);
+  countdownSec = 300;
+}
+function startBubbleCountdown() {
+  countdownSec = 300;
+  updateCountdownDisplay();
+  clearInterval(countdownTimer);
+  countdownTimer = setInterval(function() {
+    countdownSec--;
+    updateCountdownDisplay();
+    if (countdownSec <= 0) {
+      clearInterval(countdownTimer);
+      var bubble = document.getElementById('float-bubble');
+      bubble.classList.add('ended');
+      document.getElementById('bubble-countdown').textContent = '已结束';
+      document.getElementById('bubble-countdown').style.color = '#ddd';
+      bubble.querySelector('.float-bubble-text div:first-child').textContent = '活动';
+    }
+  }, 1000);
+}
+function updateCountdownDisplay() {
+  var el = document.getElementById('bubble-countdown');
+  if (el) {
+    var m = String(Math.floor(countdownSec / 60)).padStart(2, '0');
+    var s = String(countdownSec % 60).padStart(2, '0');
+    el.textContent = m + ':' + s;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function(){ carouselInit(); });
+
+/* 扫码领券 - 区分新老用户开关 */
+var scanUserSplit = false;
+function toggleScanUserType() {
+  scanUserSplit = !scanUserSplit;
+  var toggle = document.getElementById('scan-user-toggle');
+  var dot = toggle.querySelector('div');
+  var unified = document.getElementById('scan-coupon-unified');
+  var split = document.getElementById('scan-coupon-split');
+  if (scanUserSplit) {
+    toggle.style.background = '#1bbc9c';
+    dot.style.left = '20px';
+    unified.style.display = 'none';
+    split.style.display = 'block';
+    document.getElementById('scan-toggle-tip').style.display = 'none';
+  } else {
+    toggle.style.background = '#dcdfe6';
+    dot.style.left = '2px';
+    unified.style.display = 'block';
+    split.style.display = 'none';
+    document.getElementById('scan-toggle-tip').style.display = 'inline';
+  }
+}
+</script>
+
+</body>
+</html>
